@@ -197,6 +197,10 @@ python3 scripts/render_smoke.py --png      # Also export PNGs with the local Chr
 
 GitHub Actions runs a Python version matrix, behavioral regression tests, and browser export checks. The self-test's 54/54 count measures rule-trigger coverage, not complete branch coverage, visual correctness, or actual business permissions. Whiteboard publishing tests use mocked subprocesses and do not access user boards.
 
+### Upgrading from v1.5.1
+
+- The skill description now ends with a `Triggers on:` list of English and Chinese request phrases, so agents pick the skill more reliably. Chinese keywords that were in parentheses moved into this list.
+
 ### Upgrading from v1.5.0
 
 - **D1** density in stage and swimlane diagrams now checks occupied rows (`≤ 12`) and actual occupied lanes (`≤ 12` for a single track, `≤ 16` when multiple lanes hold side-by-side nodes), so widening `lanes` on a column no longer bypasses the density budget.

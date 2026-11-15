@@ -1,9 +1,9 @@
 ---
 name: "saan-mermaid"
-description: "Draw diagrams as Mermaid code for Markdown, READMEs, and design docs, and review business processes against an independent control list. Use for Mermaid requests, process reviews, and sequence, state, or Gantt diagrams (流程审查、时序图、状态图、甘特图、用 Mermaid 画)."
+description: "Draw diagrams as Mermaid code for Markdown, READMEs, and design docs, and review business processes against an independent control list. Use for Mermaid requests, process reviews, and sequence, state, or Gantt diagrams. Triggers on: Mermaid, mermaid code, diagram in Markdown, README diagram, sequence diagram, state diagram, state machine, Gantt chart, process review, control review, 用 Mermaid 画, 时序图, 状态图, 状态机, 甘特图, 流程审查, 流程评审."
 metadata:
   author: "Yishan"
-  version: "1.2.1"
+  version: "1.2.2"
 ---
 
 # Saan Mermaid

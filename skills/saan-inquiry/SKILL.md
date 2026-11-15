@@ -1,9 +1,9 @@
 ---
 name: saan-inquiry
-description: Help a user think through an unclear problem, examine possible causes and overlooked perspectives, and reach a useful next step through adaptive dialogue (问题澄清、追问、盲点探索、系统思考、决策梳理). Use when the user wants a thinking partner or help understanding what to decide or investigate. For customer research plans and interview synthesis, prefer saan-discovery; for a finished requirements document, prefer saan-prd-writing. Do not turn a clear execution or simple editing request into an interview.
+description: "Help a user think through an unclear problem, examine possible causes and overlooked perspectives, and reach a useful next step through adaptive dialogue. Use when the user wants a thinking partner or help understanding what to decide or investigate. For customer research plans and interview synthesis, prefer saan-discovery; for a finished requirements document, prefer saan-prd-writing. Do not turn a clear execution or simple editing request into an interview. Triggers on: help me think, thinking partner, think this through, what am I missing, blind spots, why is this happening, should I, hard decision, 帮我想想, 理一理思路, 问题澄清, 追问, 盲点探索, 系统思考, 决策梳理, 我该怎么选, 哪里不对."
 metadata:
   author: Yishan
-  version: "0.1.0"
+  version: "0.1.1"
 ---
 
 # Saan Inquiry

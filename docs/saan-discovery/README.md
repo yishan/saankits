@@ -90,6 +90,12 @@ Independently written with method-level inspiration from these sources; none is 
 - [elicit-requirements](https://github.com/vesviet/agent-skills/blob/main/core/skills/business/elicit-requirements/SKILL.md): open exploration, probing, and confirmation.
 - [discover-interview-synthesis](https://github.com/product-on-purpose/pm-skills/blob/main/skills/discover-interview-synthesis/SKILL.md): attributed synthesis and explicit limits.
 
+## Changes
+
+### v0.2.1
+
+- The skill description now ends with a `Triggers on:` list of English and Chinese request phrases, so agents pick the skill more reliably. Chinese keywords that were in parentheses moved into this list.
+
 [Skill entry point](../../skills/saan-discovery/SKILL.md) · [Design research, Chinese](../plans/2026-11-04-business-discovery-skill-plan.zh-CN.md)
 
 [Language and appearance validation](../site-preferences-validation.zh-CN.md)

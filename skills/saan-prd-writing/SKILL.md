@@ -1,9 +1,9 @@
 ---
 name: saan-prd-writing
-description: Write or revise implementation-facing PRDs and requirements specifications from business requirements, research, existing documents, and prototypes. Use for full specifications or scoped feature changes that need concrete rules, fields, state effects, acceptance scenarios, and unresolved decisions.
+description: "Write or revise implementation-facing PRDs and requirements specifications from business requirements, research, existing documents, and prototypes. Use for full specifications or scoped feature changes that need concrete rules, fields, state effects, acceptance scenarios, and unresolved decisions. Triggers on: PRD, requirements spec, product requirements, functional spec, feature change, change spec, acceptance scenarios, field definitions, state transitions, revise a PRD, 写需求, 需求文档, 产品需求文档, 需求规格说明书, 功能需求, 需求变更, 变更说明, 验收标准, 字段说明, 状态流转."
 metadata:
   author: Yishan
-  version: "1.0.1"
+  version: "1.0.2"
 ---
 
 # Saan PRD Writing

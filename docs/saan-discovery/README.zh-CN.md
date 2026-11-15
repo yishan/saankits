@@ -102,6 +102,12 @@ npx skills add yishan/saankits --skill saan-discovery
 - [elicit-requirements](https://github.com/vesviet/agent-skills/blob/main/core/skills/business/elicit-requirements/SKILL.md)：开放探索、深入追问和明确确认。
 - [discover-interview-synthesis](https://github.com/product-on-purpose/pm-skills/blob/main/skills/discover-interview-synthesis/SKILL.md)：带来源的访谈归纳和研究局限。
 
+## 更新记录
+
+### v0.2.1
+
+- 技能描述末尾新增 `Triggers on:` 中英文触发词列表，帮助智能体更准确地选用本技能；原先括号中的中文关键词并入该列表。
+
 [技能入口](../../skills/saan-discovery/SKILL.md) · [设计研究](../plans/2026-11-04-business-discovery-skill-plan.zh-CN.md)
 
 [介绍页语言与外观验证](../site-preferences-validation.zh-CN.md)

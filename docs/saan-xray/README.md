@@ -69,4 +69,10 @@ saan-xray/
     briefing-and-asis-templates.md
 ```
 
+## Changes
+
+### v0.1.1
+
+- The skill description now ends with a `Triggers on:` list of English and Chinese request phrases, so agents pick the skill more reliably. Chinese keywords that were in parentheses moved into this list.
+
 Back to [Saan Kits](../../README.md).

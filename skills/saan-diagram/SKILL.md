@@ -1,9 +1,9 @@
 ---
 name: "saan-diagram"
-description: "Create consistent business diagrams from descriptions, requirements, or whiteboard screenshots. Use for business architecture, process flows, role handoffs, data relationships, and milestones in English or Chinese. Render HTML/SVG/PNG; publish to a Feishu/Lark whiteboard when requested. Not for sequence diagrams, state machines, physical database schemas, or task-level Gantt charts."
+description: "Create consistent business diagrams from descriptions, requirements, or whiteboard screenshots. Use for business architecture, process flows, role handoffs, data relationships, and milestones in English or Chinese. Render HTML/SVG/PNG; publish to a Feishu/Lark whiteboard when requested. Not for sequence diagrams, state machines, physical database schemas, or task-level Gantt charts. Triggers on: business diagram, architecture diagram, process flow, flowchart, swimlane, role handoff, data flow diagram, entity relationship, org chart, fishbone, quadrant, milestone timeline, whiteboard screenshot, Feishu or Lark whiteboard, 画个图, 业务架构图, 系统架构图, 流程图, 泳道图, 数据流图, 实体关系图, 组织架构图, 鱼骨图, 四象限, 里程碑图, 飞书画板."
 metadata:
   author: "Yishan"
-  version: "1.5.1"
+  version: "1.5.2"
 ---
 
 # Saan Diagram

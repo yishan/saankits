@@ -73,4 +73,10 @@ saan-inquiry/
   references/dialogue-examples.md
 ```
 
+## 更新记录
+
+### v0.1.1
+
+- 技能描述末尾新增 `Triggers on:` 中英文触发词列表，帮助智能体更准确地选用本技能；原先括号中的中文关键词并入该列表。
+
 回到 [Saan Kits](../../README.zh-CN.md)。

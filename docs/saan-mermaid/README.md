@@ -120,6 +120,10 @@ python -m unittest discover -s tests/saan-mermaid -v
 
 ## Changes
 
+### v1.2.2
+
+- The skill description now ends with a `Triggers on:` list of English and Chinese request phrases, so agents pick the skill more reliably. Chinese keywords that were in parentheses moved into this list.
+
 ### v1.2.1
 
 - Documented the transcription rules when reviewing a `saan-diagram` YAML or JSON spec with `saan-mermaid` (mapping role columns to `swimlane-beta`, keeping node IDs, mapping `flow` / `return` edges, and ignoring layout-only fields).

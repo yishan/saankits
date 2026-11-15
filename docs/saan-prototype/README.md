@@ -130,3 +130,9 @@ python3 -m unittest discover -s tests/saan-prototype -v
 Two cases, the room-booking PRD and a short description with no PRD, were each run twice in fresh contexts against review criteria written before generation. The [validation record (Chinese)](validation.zh-CN.md) lists the process, the issues found, and the fixes.
 
 The design profile was run once in a fresh context with the room-booking PRD and the fictional example profile, against criteria written before generation. See the [design profile validation record (Chinese)](validation-design.zh-CN.md).
+
+## Changes
+
+### v0.2.1
+
+- The skill description now ends with a `Triggers on:` list of English and Chinese request phrases, so agents pick the skill more reliably. Chinese keywords that were in parentheses moved into this list.

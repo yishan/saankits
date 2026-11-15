@@ -120,6 +120,10 @@ python -m unittest discover -s tests/saan-mermaid -v
 
 ## 更新记录
 
+### v1.2.2
+
+- 技能描述末尾新增 `Triggers on:` 中英文触发词列表，帮助智能体更准确地选用本技能；原先括号中的中文关键词并入该列表。
+
 ### v1.2.1
 
 - 补充用 `saan-mermaid` 审查 `saan-diagram` YAML/JSON spec 时的转写约定（角色列转 `swimlane-beta`、保留节点 ID、`flow`/`return` 连线对应实线与虚线、忽略纯排版字段）。

@@ -1,9 +1,9 @@
 ---
 name: saan-xray
-description: Walk through an existing live system (via browser or Computer Use), codebase, or UI screenshots to produce an easy-to-read System Overview Briefing and on-demand As-Is module specifications (系统摸底、存量系统梳理、代码逆向业务说明、项目全景简报、现状规格提取). Use when onboarding to an unfamiliar project, reverse-engineering an undocumented product before a redesign or migration, or auditing how UI and code actually behave. For customer research and interview guides, prefer saan-discovery; for writing target To-Be requirements, prefer saan-prd-writing.
+description: "Walk through an existing live system (via browser or Computer Use), codebase, or UI screenshots to produce an easy-to-read System Overview Briefing and on-demand As-Is module specifications. Use when onboarding to an unfamiliar project, reverse-engineering an undocumented product before a redesign or migration, or auditing how UI and code actually behave. For customer research and interview guides, prefer saan-discovery; for writing target To-Be requirements, prefer saan-prd-writing. Triggers on: understand this system, onboard to a project, legacy system, reverse-engineer, as-is spec, current-state analysis, walk through the app, explain this codebase in business terms, 系统摸底, 存量系统梳理, 现状梳理, 代码逆向业务说明, 项目全景简报, 现状规格提取, 接手项目, 老系统."
 metadata:
   author: Yishan
-  version: "0.1.0"
+  version: "0.1.1"
 ---
 
 # Saan X-Ray

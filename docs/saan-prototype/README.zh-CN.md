@@ -130,3 +130,9 @@ python3 -m unittest discover -s tests/saan-prototype -v
 两个案例（room-booking 的 PRD、一段没有 PRD 的描述）各在全新上下文中跑了两轮，评审标准在生成前写定。过程、发现的问题和修改见[验证记录](validation.zh-CN.md)。
 
 设计规范包用 room-booking 的 PRD 和虚构的示例规范包，在全新上下文中跑了一轮，评审标准同样在生成前写定。见[设计规范包验证记录](validation-design.zh-CN.md)。
+
+## 更新记录
+
+### v0.2.1
+
+- 技能描述末尾新增 `Triggers on:` 中英文触发词列表，帮助智能体更准确地选用本技能；原先括号中的中文关键词并入该列表。

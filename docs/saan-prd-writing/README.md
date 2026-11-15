@@ -110,6 +110,10 @@ saan-prd-writing/
 
 ## Changes
 
+### v1.0.2
+
+- The skill description now ends with a `Triggers on:` list of English and Chinese request phrases, so agents pick the skill more reliably. Chinese keywords that were in parentheses moved into this list.
+
 ### v1.0.1
 
 - Added explicit object lifecycle rules to avoid implicit state machines: centralize confirmed state lists (including initial and terminal states) and transition tables or diagrams (`current state × trigger/actor/condition → target state`, rejected states, and state preservation on failure or cancellation) at the module level or in Chapter 3.2, and reference them in individual function rules.

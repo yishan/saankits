@@ -1,9 +1,9 @@
 ---
 name: saan-discovery
-description: Guide interactive consumer (ToC), enterprise (ToB), and public-sector (ToG) discovery, prepare interviews, synthesize field notes, and target missing information using existing product logic. Use for customer or business discovery, user-journey and workflow research, interview preparation, and product-fit assessment (业务调研、用户研究、客户访谈准备、调研纪要整理、调研查漏). Produces progressively developed research briefs and follow-up questions before solution design or PRD writing.
+description: "Guide interactive consumer (ToC), enterprise (ToB), and public-sector (ToG) discovery, prepare interviews, synthesize field notes, and target missing information using existing product logic. Use for customer or business discovery, user-journey and workflow research, interview preparation, and product-fit assessment. Produces progressively developed research briefs and follow-up questions before solution design or PRD writing. Triggers on: discovery, user research, customer interview, interview guide, interview prep, field notes, research synthesis, user journey, workflow research, product fit, ToB research, ToG research, 业务调研, 需求调研, 用户研究, 客户访谈, 访谈准备, 访谈提纲, 调研纪要, 调研纪要整理, 调研查漏, 现场调研."
 metadata:
   author: Yishan
-  version: "0.2.0"
+  version: "0.2.1"
 ---
 
 # Saan Discovery

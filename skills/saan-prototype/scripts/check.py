@@ -50,6 +50,28 @@ def statuses(obj):
             yield from statuses(v)
 
 
+def _strings(obj):
+    if isinstance(obj, str):
+        yield obj
+    elif isinstance(obj, dict):
+        for v in obj.values():
+            yield from _strings(v)
+    elif isinstance(obj, list):
+        for v in obj:
+            yield from _strings(v)
+
+
+def _record_lists(obj):
+    if isinstance(obj, dict):
+        for v in obj.values():
+            yield from _record_lists(v)
+    elif isinstance(obj, list):
+        if any(isinstance(v, dict) for v in obj):
+            yield obj
+        for v in obj:
+            yield from _record_lists(v)
+
+
 def annotations(pages):
     """Yield (file, line, kind, id) for every annotation written in page code."""
     for rel, src in pages:
@@ -173,6 +195,20 @@ def check_parts(p, all_themes=None):
     if missing:
         add("note", "N1", m["scenarios"], f"未覆盖的验收场景：{'、'.join(missing)}。不能在界面上演示的，在追溯表中说明")
 
+    if p.get("worst_case"):
+        wc_file = m.get("worst_case") or "worst-case.json"
+        wc_data = p["worst_case"].get("data")
+        for st in sorted(set(statuses(wc_data))):
+            if st not in m.get("states", []):
+                add("error", "C2", wc_file, f"最坏情况数据用了状态「{st}」，不在 manifest.states 中：原型不能新增状态")
+        max_str = max((len(s) for s in _strings(wc_data)), default=0)
+        record_lists = list(_record_lists(wc_data))
+        max_list = max((len(lst) for lst in record_lists), default=0)
+        if max_str < 24:
+            add("note", "N3", wc_file, f"最坏情况数据缺少超长文本（当前最长 {max_str} 字符）：建议加入超长名称、两行标题或无空格长字符串")
+        if record_lists and max_list < 20:
+            add("note", "N3", wc_file, f"最坏情况数据的列表最多只有 {max_list} 条：建议扩充到 20–40 条以测试滚动、分页与高密度布局")
+
     for st in m.get("states", []):
         if st not in p["source"]:
             add("finding", "C1", "manifest.json", f"状态「{st}」在来源中没有出现：确认来源是否定义了它")
@@ -239,6 +275,7 @@ MUTATIONS = [
     ("B1", "页面请求外部资源", lambda p: _page(p, lambda s: s + '\nfetch("https://example.com/api");\n')),
     ("N1", "验收场景未覆盖", lambda p: p.update(scenarios=p["scenarios"][:1])),
     ("N2", "动态拼出的标注编号", lambda p: _page(p, lambda s: s.replace('data-open="Q-01"', 'data-open="${q}"'))),
+    ("N3", "最坏情况数据过于干净或行数太少", lambda p: p.update(worst_case={"data": {"devices": [{"id": "d1", "name": "投影仪", "status": "可借"}]}})),
 ]
 
 
@@ -256,7 +293,7 @@ DESIGN_MUTATIONS = [
     ("D4", "页面写死颜色", lambda p: _page(p, lambda s: s + '\nvar t = \'<p style="color: #ff0000">x</p>\';\n')),
 ]
 THEME_MUTATION = ("B2", "主题文字对比度不足")
-ALL_CODES = {"T1", "T2", "T3", "S1", "S3", "S4", "C1", "C2", "W1", "W2", "B1", "B2", "N1", "N2", "M1", "D1", "D2", "D3", "D4"}
+ALL_CODES = {"T1", "T2", "T3", "S1", "S3", "S4", "C1", "C2", "W1", "W2", "B1", "B2", "N1", "N2", "N3", "M1", "D1", "D2", "D3", "D4"}
 
 
 def selftest():

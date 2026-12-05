@@ -9,6 +9,7 @@
   "confirmed_text": ["设备", "可借", "已借出"],
   "rules": "rules.js",
   "scenarios": "scenarios.json",
+  "worst_case": "worst-case.json",
   "pages": ["pages/devices.js"],
   "trace": "trace.md"
 }

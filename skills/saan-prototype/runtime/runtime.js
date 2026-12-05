@@ -4,7 +4,7 @@
   var D = JSON.parse(document.getElementById("p-data").textContent);
   var pages = [], actions = {}, reasons = 0;
   var S = { scenario: null, role: null, now: null, data: null, page: null, flash: null, dialog: null,
-            review: true, components: false, theme: D.theme };
+            content: "demo", review: true, components: false, theme: D.theme };
   var KIND = { proposal: "建议", open: "待确认", rule: "规则" };
 
   function esc(v) {
@@ -16,10 +16,11 @@
   function visible() {
     return pages.filter(function (p) { return !p.roles || p.roles.indexOf(S.role) >= 0; });
   }
+  function hasWorst() { return !!(D.worst_case && D.worst_case.data); }
   function inNav(p) { return p.nav !== false; }
   function ctx() {
     return {
-      data: S.data, role: role(), now: S.now, rules: Proto.rules, scenario: S.scenario, esc: esc,
+      data: S.data, role: role(), now: S.now, rules: Proto.rules, scenario: S.scenario, content: S.content, esc: esc,
       go: function (id) { S.page = id; },  // keeps a message set in the same action; run() clears old ones
       flash: function (text, opt) { S.flash = Object.assign({ text: text, kind: "ok" }, opt || {}); },
       dialog: function (html) { S.dialog = html; },
@@ -67,11 +68,18 @@
     }).join("");
     var ro = D.roles.map(function (r) { return option(r.id, r.label, S.role); }).join("");
     var th = Object.keys(D.themes).map(function (k) { return option(k, D.themes[k].label || k, S.theme); }).join("");
+    var seg = hasWorst()
+      ? '<span class="p-seg" role="group" aria-label="内容数据" title="切换正常演示数据与最坏情况边界数据">' +
+          '<button type="button" data-bar-content="demo" aria-pressed="' + (S.content !== "worst") + '">演示数据</button>' +
+          '<button type="button" data-bar-content="worst" aria-pressed="' + (S.content === "worst") + '">最坏情况</button>' +
+        "</span>"
+      : "";
     document.getElementById("p-bar").innerHTML =
       '<span class="p-tag-review">评审原型 · 示例数据为虚构' +
       (D.design ? " · 按《" + esc(D.design.name) + (D.design.version ? " " + esc(D.design.version) : "") + "》" : "") + "</span>" +
       '<label>场景 <select data-bar="scenario">' + sc + "</select></label>" +
       '<label>角色 <select data-bar="role">' + ro + "</select></label>" +
+      seg +
       '<label>主题 <select data-bar="theme">' + th + "</select></label>" +
       '<label><input type="checkbox" data-bar="review"' + (S.review ? " checked" : "") + "> 标注</label>" +
       (D.design ? '<label><input type="checkbox" data-bar="components"' + (S.components ? " checked" : "") + "> 组件名</label>" : "") +
@@ -123,6 +131,7 @@
     applyTheme();
     document.body.classList.toggle("p-review-off", !S.review);
     document.body.classList.toggle("p-components-on", S.components);
+    document.body.classList.toggle("p-worst-on", S.content === "worst");
     bar();
     var vis = visible();
     if (!vis.some(function (p) { return p.id === S.page; })) {
@@ -133,8 +142,12 @@
       return '<button data-go="' + esc(p.id) + '"' + (p.id === S.page ? ' aria-current="page"' : "") + attrs(p) + ">" + esc(p.label) + "</button>";
     }).join("");
     var page = vis.filter(function (p) { return p.id === S.page; })[0];
+    var worstNote = S.content === "worst" && hasWorst()
+      ? '<div class="p-worst-banner p-review-only">最坏情况数据：' +
+          esc(D.worst_case.note || "当前展示高压力边界内容，用于检查换行、截断、空值与滚动布局") + "</div>"
+      : "";
     var flash = S.flash ? '<div class="p-flash ' + esc(S.flash.kind) + '"' + attrs(S.flash) + ">" + esc(S.flash.text) + "</div>" : "";
-    var html = (S.dialog ? "" : flash) + (page ? page.render(ctx()) : '<div class="p-empty">当前角色没有可见页面</div>');
+    var html = worstNote + (S.dialog ? "" : flash) + (page ? page.render(ctx()) : '<div class="p-empty">当前角色没有可见页面</div>');
     if (S.dialog) html += '<div class="p-dialog"><div>' + flash + S.dialog + "</div></div>";  // keep the message visible above the overlay
     var main = document.getElementById("p-main");
     main.innerHTML = html;
@@ -144,8 +157,16 @@
   function load(id) {
     var sc = D.scenarios.filter(function (s) { return s.id === id; })[0] || D.scenarios[0];
     S.scenario = sc; S.role = sc.role || D.roles[0].id; S.now = new Date(sc.now || Date.now());
+    S.content = "demo";
     S.data = JSON.parse(JSON.stringify(sc.data || {})); S.flash = null; S.dialog = null;
     if (sc.page) S.page = sc.page;
+    render();
+  }
+  function setContent(mode) {
+    if (mode !== "worst" || !hasWorst()) mode = "demo";
+    S.content = mode;
+    S.data = JSON.parse(JSON.stringify(mode === "worst" ? D.worst_case.data : (S.scenario && S.scenario.data) || {}));
+    S.flash = null; S.dialog = null;
     render();
   }
   function popover(badge) {
@@ -168,6 +189,8 @@
     var badge = e.target.closest(".p-badge.open");
     if (badge) { e.preventDefault(); e.stopPropagation(); return popover(badge); }
     pop.hidden = true;
+    var modeBtn = e.target.closest("[data-bar-content]");
+    if (modeBtn) { e.preventDefault(); return setContent(modeBtn.getAttribute("data-bar-content")); }
     if (e.target.closest("[data-p-close]")) { S.dialog = null; S.flash = null; return render(); }
     var go = e.target.closest("[data-go]");
     if (go) { S.page = go.getAttribute("data-go"); S.flash = null; S.dialog = null; return render(); }

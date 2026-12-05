@@ -12,3 +12,4 @@ Use for one record with its fields and the actions allowed on it.
 ```
 
 - Fields hidden from some roles are hidden in `render`, using `c.role.id`, with the rule ID on the area: `data-rule="FR-V02"`.
+- Render missing optional values as `"—"` rather than `"null"` or blank ambiguity, and verify long wrapped titles and unbreakable strings with `worst-case.json` ([worst-case content](../references/worst-case-content.md)).

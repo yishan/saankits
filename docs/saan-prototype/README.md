@@ -44,17 +44,31 @@ The agent proposes a scope (for example "4 pages, 2 roles, 9 scenarios") and the
 | Output | Contents |
 |---|---|
 | `prototype.html` | One file with the runtime, theme, and pages inlined |
-| `prototype/` | A copy of the specification, `manifest.json`, `rules.js`, `scenarios.json`, and `pages/*.js`, which you can edit and rebuild |
-| `prototype/trace.md` | How pages and scenarios map to source IDs, and which open questions are not shown and why |
+| `prototype/` | A copy of the specification, `manifest.json`, `rules.js`, `scenarios.json`, optional `worst-case.json`, and `pages/*.js`, which you can edit and rebuild |
+| `prototype/trace.md` | How pages and scenarios map to source IDs, which open questions are not shown and why, and any layout/boundary questions surfaced by worst-case content |
 
 Open `prototype.html`. The review bar at the top lets you:
 
-- **Switch scenarios.** Each scenario maps to one or more acceptance IDs and carries its own initial data and current time, because rules such as "already started" depend on time. Switching resets the data.
+- **Switch scenarios.** Each scenario maps to one or more acceptance IDs and carries its own initial data and current time, because rules such as "already started" depend on time. Switching resets the data and returns to demo data.
 - **Switch roles.** See what each role can view and do on the same page.
+- **Switch Demo data / Worst-case (`演示数据 / 最坏情况`).** When `worst-case.json` is configured, toggle in place between clean scenario data and stress-test data without changing your current page, role, or theme.
 - **Switch themes.** `neutral`, `blue`, and `dark` are included.
 - **Toggle annotations.** On by default. Proposed wording carries a badge. Each open question shows as a placeholder ("decided by Q-xx") that opens the original question. Confirmed rules show only their ID. Turn annotations off for a clean demo.
 
 Only **confirmed** rules become logic. An open question is shown as a placeholder, never implemented as a guess.
+
+## Worst-case content
+
+When a page renders dynamic or user-generated data, `scenarios.json` stays small (1–3 tidy records) so acceptance rules are easy to verify, while `worst-case.json` (linked via `"worst_case"` in `manifest.json`) tests real-world layout stress before development:
+
+1. **Overly long names & two-line titles/subtitles** — multi-part names and descriptions that wrap across lines.
+2. **Unbreakable long strings** — long hyphenated emails, URLs, or asset IDs without spaces.
+3. **Single-character & missing values** — 1-character labels alongside `""` or `null` optional fields (rendered as `—`).
+4. **Long status explanations & large counts** — long status notes next to short tags, and high-digit totals (`显示 40 条，共 1284 条`).
+5. **High row volume (40 rows)** — scroll pressure, sticky table headers, and missing pagination or search rules.
+6. **Interactive stress** — triggering actions, dialogs, and flash messages on worst-case records.
+
+Do not invent business rules (character limits, truncation rules, page sizes, or new states) to hide layout problems; record undecided boundaries in `trace.md` as open questions or proposals. See [worst-case content](../../skills/saan-prototype/references/worst-case-content.md).
 
 ## Design profiles
 
@@ -97,10 +111,10 @@ python3 skills/saan-prototype/scripts/check.py prototype/manifest.json
 | Must fix (必须修改) | T1, T3 | An annotation ID is missing from the source or is the wrong kind | Fix the prototype |
 | | T2 | An open question is neither shown nor listed as not covered (「不涉及」) in `trace.md` | Show it or give the reason |
 | | S1, S3, S4 | A scenario cites an unknown acceptance ID or undeclared role, or repeats an ID | Fix the scenario |
-| | C2 | Scenario data uses a state outside the manifest | Prototypes cannot add states |
+| | C2 | Scenario data or `worst-case.json` uses a state outside the manifest | Prototypes cannot add states |
 | | W1 | Confirmed wording does not appear verbatim | Fix the page |
 | | B1, B2 | An external resource is requested, or a theme fails contrast | Fix the prototype or theme |
-| | M1 | The manifest or a file is missing, or `design.json` has the wrong shape | Fix the files |
+| | M1 | The manifest, a referenced file (including `worst-case.json`), or `design.json` is missing or has the wrong shape | Fix the files |
 | | D1 | A component name is not in the design profile | Use a name from the profile |
 | | D2 | Page or rule wording contains text the profile forbids, or a button label is a forbidden word | Change the wording |
 | | D4 | A page or rule file writes a color value | Use the runtime classes or theme tokens |
@@ -108,6 +122,7 @@ python3 skills/saan-prototype/scripts/check.py prototype/manifest.json
 | | D2 | The forbidden text is inside wording the source confirms | Report it; keep the confirmed wording as it is |
 | Note (提示) | N1 | An acceptance scenario is not covered by any scenario | Explain in `trace.md` why it cannot be shown |
 | | N2 | An annotation ID is only known at runtime and cannot be checked | Write it literally where possible |
+| | N3 | `worst-case.json` has only short strings or too few rows | Add long/unbreakable strings and 20–40 rows |
 | | D3 | A page file has more than one primary button | Check whether the buttons are in different branches |
 
 IDs default to `Q-01`, `AC-01`, and `FR-B01` (the letters are optional). If your source uses another format, set `id_patterns` in the manifest. The D checks run only when the manifest names a design profile.
@@ -132,6 +147,12 @@ Two cases, the room-booking PRD and a short description with no PRD, were each r
 The design profile was run once in a fresh context with the room-booking PRD and the fictional example profile, against criteria written before generation. See the [design profile validation record (Chinese)](validation-design.zh-CN.md).
 
 ## Changes
+
+### v0.3.0
+
+- Added first-class **Worst-Case Content** support (`worst-case.json`, manifest `worst_case` field, and a `演示数据 / 最坏情况` segmented toggle in the review bar) so reviewers can stress-test dynamic UIs in place with overly long names, two-line titles, unbreakable strings, single-char/missing values, and 40-row lists.
+- Added worst-case layout resilience CSS (`.p-table-wrap`, `.p-scroll` with sticky headers, `.p-table-foot`, word-wrapping in table cells/cards/dialogs, and `white-space: nowrap` on buttons and status pills).
+- Added [worst-case content guide](../../skills/saan-prototype/references/worst-case-content.md), `C2`/`N3` checks for `worst-case.json` in `check.py`, and a 40-row stress dataset in the bundled device-borrowing example.
 
 ### v0.2.1
 

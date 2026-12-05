@@ -86,7 +86,7 @@ class BuildTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             src = Path(td) / "proto"
             src.mkdir()
-            for f in ("manifest.json", "source.md", "rules.js", "scenarios.json", "trace.md"):
+            for f in ("manifest.json", "source.md", "rules.js", "scenarios.json", "worst-case.json", "trace.md"):
                 (src / f).write_text((EXAMPLE.parent / f).read_text(encoding="utf-8"), encoding="utf-8")
             (src / "pages").mkdir()
             page = (EXAMPLE.parent / "pages" / "devices.js").read_text(encoding="utf-8")
@@ -100,7 +100,7 @@ class BuildTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             src = Path(td) / "proto"
             src.mkdir()
-            for f in ("manifest.json", "source.md", "rules.js", "trace.md"):
+            for f in ("manifest.json", "source.md", "rules.js", "worst-case.json", "trace.md"):
                 (src / f).write_text((EXAMPLE.parent / f).read_text(encoding="utf-8"), encoding="utf-8")
             p["scenarios"][0]["data"]["note"] = note
             (src / "scenarios.json").write_text(json.dumps(p["scenarios"], ensure_ascii=False), encoding="utf-8")
@@ -122,6 +122,66 @@ class BuildTests(unittest.TestCase):
             r = subprocess.run([sys.executable, str(SKILL / "scripts" / "build.py"), str(m)], capture_output=True, text=True)
             self.assertEqual(r.returncode, 1)
             self.assertIn("找不到", r.stderr)
+
+    def test_worst_case_is_embedded_in_example_build(self):
+        html = mod("build").build(EXAMPLE, self.out).read_text(encoding="utf-8")
+        data = json.loads(re.search(r'<script type="application/json" id="p-data">(.*?)</script>', html, re.S).group(1))
+        self.assertEqual(data["worst_case"]["data"]["total"], 1284)
+        self.assertEqual(len(data["worst_case"]["data"]["devices"]), 40)
+
+    def test_build_without_worst_case_sets_null(self):
+        with tempfile.TemporaryDirectory() as td:
+            src = Path(td) / "proto"
+            src.mkdir()
+            for f in ("source.md", "rules.js", "scenarios.json", "trace.md"):
+                (src / f).write_text((EXAMPLE.parent / f).read_text(encoding="utf-8"), encoding="utf-8")
+            m = json.loads((EXAMPLE).read_text(encoding="utf-8"))
+            m.pop("worst_case", None)
+            (src / "manifest.json").write_text(json.dumps(m, ensure_ascii=False), encoding="utf-8")
+            (src / "pages").mkdir()
+            (src / "pages" / "devices.js").write_text((EXAMPLE.parent / "pages" / "devices.js").read_text(encoding="utf-8"), encoding="utf-8")
+            html = mod("build").build(src / "manifest.json", self.out).read_text(encoding="utf-8")
+            self.assertEqual(mod("check").check(src / "manifest.json"), [])
+        data = json.loads(re.search(r'<script type="application/json" id="p-data">(.*?)</script>', html, re.S).group(1))
+        self.assertIsNone(data["worst_case"])
+
+    def test_invalid_or_missing_worst_case_fails_build(self):
+        cases = [
+            None,
+            "[]",
+            '{"note": "x"}',
+            '{"data": {}}',
+            '{"note": 123, "data": {"devices": []}}',
+        ]
+        for payload in cases:
+            with tempfile.TemporaryDirectory() as td, self.subTest(payload=payload):
+                src = Path(td) / "proto"
+                src.mkdir()
+                for f in ("manifest.json", "source.md", "rules.js", "scenarios.json", "trace.md"):
+                    (src / f).write_text((EXAMPLE.parent / f).read_text(encoding="utf-8"), encoding="utf-8")
+                (src / "pages").mkdir()
+                (src / "pages" / "devices.js").write_text((EXAMPLE.parent / "pages" / "devices.js").read_text(encoding="utf-8"), encoding="utf-8")
+                if payload is not None:
+                    (src / "worst-case.json").write_text(payload, encoding="utf-8")
+                with self.assertRaises(mod("build").BuildError):
+                    mod("build").build(src / "manifest.json", self.out)
+
+    def test_markup_in_worst_case_keeps_json_valid(self):
+        note = "<!-- worst-case --> </script>"
+        with tempfile.TemporaryDirectory() as td:
+            src = Path(td) / "proto"
+            src.mkdir()
+            for f in ("manifest.json", "source.md", "rules.js", "scenarios.json", "trace.md"):
+                (src / f).write_text((EXAMPLE.parent / f).read_text(encoding="utf-8"), encoding="utf-8")
+            wc = json.loads((EXAMPLE.parent / "worst-case.json").read_text(encoding="utf-8"))
+            wc["note"] = note
+            (src / "worst-case.json").write_text(json.dumps(wc, ensure_ascii=False), encoding="utf-8")
+            (src / "pages").mkdir()
+            (src / "pages" / "devices.js").write_text((EXAMPLE.parent / "pages" / "devices.js").read_text(encoding="utf-8"), encoding="utf-8")
+            html = mod("build").build(src / "manifest.json", self.out).read_text(encoding="utf-8")
+        raw = re.search(r'<script type="application/json" id="p-data">(.*?)</script>', html, re.S).group(1)
+        self.assertNotIn("<", raw)
+        self.assertEqual(json.loads(raw)["worst_case"]["note"], note)
 
 
 class CheckTests(unittest.TestCase):
@@ -155,6 +215,43 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(mod("check").report([]), 0)
         self.assertEqual(mod("check").report([("finding", "C1", "m", "x")]), 2)
         self.assertEqual(mod("check").report([("finding", "C1", "m", "x"), ("error", "T1", "m", "y")]), 1)
+
+    def test_worst_case_invalid_status_is_c2(self):
+        def mutate(p):
+            p["worst_case"]["data"]["devices"][0]["status"] = "维修中"
+        self.assertIn("C2", self.codes(mutate))
+
+    def test_thin_worst_case_triggers_n3(self):
+        def mutate(p):
+            p["worst_case"] = {"data": {"devices": [{"id": "d1", "name": "投影仪", "status": "可借"}]}}
+        items = mod("check").check_parts((lambda p: (mutate(p), p)[1])(mod("build").load(EXAMPLE)))
+        n3 = [msg for lvl, code, _, msg in items if (lvl, code) == ("note", "N3")]
+        self.assertEqual(len(n3), 2)
+
+    def test_single_object_worst_case_with_long_text_has_no_n3(self):
+        def mutate(p):
+            p["worst_case"] = {"data": {"title": "超长单对象标题用于验证没有列表时不会误报行数不足的问题"}}
+        self.assertNotIn("N3", self.codes(mutate))
+
+    def test_missing_worst_case_is_m1(self):
+        with tempfile.TemporaryDirectory() as td:
+            src = Path(td) / "proto"
+            src.mkdir()
+            for f in ("manifest.json", "source.md", "rules.js", "scenarios.json", "trace.md"):
+                (src / f).write_text((EXAMPLE.parent / f).read_text(encoding="utf-8"), encoding="utf-8")
+            (src / "pages").mkdir()
+            (src / "pages" / "devices.js").write_text((EXAMPLE.parent / "pages" / "devices.js").read_text(encoding="utf-8"), encoding="utf-8")
+            self.assertIn("M1", {c for _, c, _, _ in mod("check").check(src / "manifest.json")})
+
+
+class RuntimeWorstCaseTests(unittest.TestCase):
+    def test_runtime_has_worst_case_features(self):
+        js = (SKILL / "runtime" / "runtime.js").read_text(encoding="utf-8")
+        css = (SKILL / "runtime" / "runtime.css").read_text(encoding="utf-8")
+        for token in ("data-bar-content", "setContent", "worst_case", "演示数据", "最坏情况", "p-worst-on", "p-worst-banner"):
+            self.assertIn(token, js)
+        for token in (".p-seg", ".p-worst-banner", ".p-table-wrap", ".p-scroll", ".p-table-foot", "overflow-wrap: anywhere", "white-space: nowrap"):
+            self.assertIn(token, css)
 
 
 class PackageTests(unittest.TestCase):

@@ -35,11 +35,13 @@ def load(manifest_path):
         raise BuildError(f"manifest 缺少字段：{', '.join(missing)}")
     read = lambda rel: (root / rel).read_text(encoding="utf-8")
     try:
+        wc = json.loads(read(m["worst_case"])) if m.get("worst_case") else None
         parts = {
             "manifest": m, "root": root,
             "source": read(m["source"]),
             "rules": read(m["rules"]) if m.get("rules") else "",
             "scenarios": json.loads(read(m["scenarios"])),
+            "worst_case": wc,
             "pages": [(rel, read(rel)) for rel in m["pages"]],
             "trace": read(m["trace"]) if m.get("trace") else "",
         }
@@ -47,6 +49,11 @@ def load(manifest_path):
         raise BuildError(f"找不到 manifest 引用的文件：{e.filename}") from e
     if not parts["scenarios"]:
         raise BuildError("scenarios 至少要有一个场景")
+    if wc is not None:
+        if not isinstance(wc, dict) or not isinstance(wc.get("data"), dict) or not wc["data"]:
+            raise BuildError(f"{m['worst_case']} 必须是包含非空 data 对象的 JSON")
+        if "note" in wc and not isinstance(wc["note"], str):
+            raise BuildError(f"{m['worst_case']} 的 note 必须是文字")
     parts["design"] = None
     if m.get("design"):
         try:
@@ -81,7 +88,7 @@ def build(manifest_path, out=None, theme=None):
     defs = {i: d for ids in idx.values() for i, d in ids.items()}
     data = {"title": m["title"], "language": m.get("language", "zh-CN"), "timezone": m.get("timezone", "Asia/Shanghai"),
             "roles": m["roles"], "states": m.get("states", []), "theme": theme, "themes": all_themes,
-            "scenarios": parts["scenarios"], "defs": defs,
+            "scenarios": parts["scenarios"], "worst_case": parts.get("worst_case"), "defs": defs,
             "design": None if not parts["design"] else {
                 "name": parts["design"]["name"], "version": parts["design"]["version"],
                 "components": {k: {"rule": v.get("rule", "")} for k, v in parts["design"]["components"].items()}}}

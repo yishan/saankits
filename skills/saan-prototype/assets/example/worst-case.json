@@ -1,0 +1,288 @@
+{
+  "note": "超长名称、两行说明、无空格长字符串、单字与缺省备注、以及 40 条高密度设备列表",
+  "data": {
+    "total": 1284,
+    "devices": [
+      {
+        "id": "wc01",
+        "name": "高流明超短焦激光会议室投影仪（含无线投屏接收器、备用遥控器及桌面转接扩展坞套件）",
+        "meta": "平台基础设施高级产品设计工程团队共用设备 · 放在三号楼东侧十八层大型多功能阶梯会议室前排设备柜",
+        "status": "可借",
+        "holder": null
+      },
+      {
+        "id": "wc02",
+        "name": "projector-4k.bartholomew.fitzgerald@northwind-industries-holdings.example.com",
+        "meta": "ASSET-NORTHWIND-2026-INFRASTRUCTURE-PROCUREMENT-9948102-REV4-NONBREAKING-ID",
+        "status": "已借出",
+        "holder": "yi"
+      },
+      {
+        "id": "wc03",
+        "name": "笔",
+        "meta": "",
+        "status": "可借",
+        "holder": null
+      },
+      {
+        "id": "wc04",
+        "name": "Ultra-Wide-4K-Conference-Camera-Bar-With-Dual-Beamforming-Microphone-Array-Pro-Max-Edition",
+        "meta": null,
+        "status": "已借出",
+        "holder": "jia"
+      },
+      {
+        "id": "wc05",
+        "name": "克里斯托弗·亚历山大·蒙哥马利三世专用便携式双屏扩展显示器（Type-C 一线直连版）",
+        "meta": "设计系统与无障碍设计团队登记托管；归还前需核对原装电源适配器、防眩光遮光罩与两根雷电线缆是否齐全",
+        "status": "可借",
+        "holder": null
+      },
+      {
+        "id": "wc06",
+        "name": "移动直播与线上评审收音套装（含双通道无线领夹麦克风、防风毛套与充电收纳盒）",
+        "meta": "借用后默认随身携带至外部访客区，若临时更换使用场地请在交接说明中补充新房间编号",
+        "status": "已借出",
+        "holder": "yi"
+      },
+      {
+        "id": "wc07",
+        "name": "激光翻页笔-07",
+        "meta": "二号楼 4F 会议室前台登记柜",
+        "status": "可借",
+        "holder": null
+      },
+      {
+        "id": "wc08",
+        "name": "便携式会议全向麦-08",
+        "meta": "支持 USB-C 与蓝牙双模连接",
+        "status": "已借出",
+        "holder": "jia"
+      },
+      {
+        "id": "wc09",
+        "name": "4K 高清视频采集卡-09",
+        "meta": "含 HDMI 2.1 连接线",
+        "status": "可借",
+        "holder": null
+      },
+      {
+        "id": "wc10",
+        "name": "测试用 iPad Pro 13 英寸-10",
+        "meta": "已安装企业内测证书与原型浏览环境",
+        "status": "已借出",
+        "holder": "yi"
+      },
+      {
+        "id": "wc11",
+        "name": "测试用折叠屏手机-11",
+        "meta": "用于验证宽窄屏切换排版",
+        "status": "可借",
+        "holder": null
+      },
+      {
+        "id": "wc12",
+        "name": "Type-C 多口转接扩展坞-12",
+        "meta": "千兆网口 + HDMI + 100W 供电",
+        "status": "可借",
+        "holder": null
+      },
+      {
+        "id": "wc13",
+        "name": "便携投影支架-13",
+        "meta": "最高可展开至 1.8 米",
+        "status": "已借出",
+        "holder": "jia"
+      },
+      {
+        "id": "wc14",
+        "name": "会议室投屏器-14",
+        "meta": "三号楼 12F 开放讨论区",
+        "status": "可借",
+        "holder": null
+      },
+      {
+        "id": "wc15",
+        "name": "降噪头戴式耳机-15",
+        "meta": "远程用户访谈录音专用",
+        "status": "已借出",
+        "holder": "yi"
+      },
+      {
+        "id": "wc16",
+        "name": "手持稳定器-16",
+        "meta": "含三脚架底座",
+        "status": "可借",
+        "holder": null
+      },
+      {
+        "id": "wc17",
+        "name": "桌面补光灯组-17",
+        "meta": "双色温可调，配桌面夹",
+        "status": "可借",
+        "holder": null
+      },
+      {
+        "id": "wc18",
+        "name": "便携式热敏标签打印机-18",
+        "meta": "行政固定资产盘点用",
+        "status": "已借出",
+        "holder": "jia"
+      },
+      {
+        "id": "wc19",
+        "name": "红外测温与环境照度计-19",
+        "meta": "硬件实验室校准设备",
+        "status": "可借",
+        "holder": null
+      },
+      {
+        "id": "wc20",
+        "name": "高速扫码枪-20",
+        "meta": "支持二维条码与屏幕码识别",
+        "status": "已借出",
+        "holder": "yi"
+      },
+      {
+        "id": "wc21",
+        "name": "移动电源 20000mAh-21",
+        "meta": "支持双向 65W 快充",
+        "status": "可借",
+        "holder": null
+      },
+      {
+        "id": "wc22",
+        "name": "高清文档实物展台-22",
+        "meta": "法务与合同评审室共用",
+        "status": "可借",
+        "holder": null
+      },
+      {
+        "id": "wc23",
+        "name": "无线数位手写板-23",
+        "meta": "评审白板批注使用",
+        "status": "已借出",
+        "holder": "jia"
+      },
+      {
+        "id": "wc24",
+        "name": "备用机械键盘（静音轴）-24",
+        "meta": "多系统键位切换",
+        "status": "可借",
+        "holder": null
+      },
+      {
+        "id": "wc25",
+        "name": "人体工学无线鼠标-25",
+        "meta": "含接收器",
+        "status": "已借出",
+        "holder": "yi"
+      },
+      {
+        "id": "wc26",
+        "name": "HDMI 超长工程线 15 米-26",
+        "meta": "礼堂与阶梯教室活动备用",
+        "status": "可借",
+        "holder": null
+      },
+      {
+        "id": "wc27",
+        "name": "USB 声卡与监听耳机套装-27",
+        "meta": "播客录制室",
+        "status": "可借",
+        "holder": null
+      },
+      {
+        "id": "wc28",
+        "name": "测试用安卓平板-28",
+        "meta": "11 寸标准比例",
+        "status": "已借出",
+        "holder": "jia"
+      },
+      {
+        "id": "wc29",
+        "name": "千兆工业交换机（便携调试）-29",
+        "meta": "网络运维组登记",
+        "status": "可借",
+        "holder": null
+      },
+      {
+        "id": "wc30",
+        "name": "色卡与屏幕校色仪-30",
+        "meta": "视觉团队月度巡检",
+        "status": "已借出",
+        "holder": "yi"
+      },
+      {
+        "id": "wc31",
+        "name": "折叠式绿幕背景板-31",
+        "meta": "尺寸 150cm × 200cm",
+        "status": "可借",
+        "holder": null
+      },
+      {
+        "id": "wc32",
+        "name": "户外移动路由器（5G）-32",
+        "meta": "展会与客户现场演示用",
+        "status": "可借",
+        "holder": null
+      },
+      {
+        "id": "wc33",
+        "name": "双肩摄影器材包-33",
+        "meta": "含防雨罩",
+        "status": "已借出",
+        "holder": "jia"
+      },
+      {
+        "id": "wc34",
+        "name": "便携蓝牙音箱-34",
+        "meta": "团队工作坊使用",
+        "status": "可借",
+        "holder": null
+      },
+      {
+        "id": "wc35",
+        "name": "电子纸阅读器测试机-35",
+        "meta": "灰度对比度检查用",
+        "status": "已借出",
+        "holder": "yi"
+      },
+      {
+        "id": "wc36",
+        "name": "会议室移动白板笔套装-36",
+        "meta": "四色装",
+        "status": "可借",
+        "holder": null
+      },
+      {
+        "id": "wc37",
+        "name": "万向桌面手机支架-37",
+        "meta": "可用性走查录屏用",
+        "status": "可借",
+        "holder": null
+      },
+      {
+        "id": "wc38",
+        "name": "高精度激光测距仪-38",
+        "meta": "工位与展台测量",
+        "status": "已借出",
+        "holder": "jia"
+      },
+      {
+        "id": "wc39",
+        "name": "双路电源插线板（带过载保护）-39",
+        "meta": "线长 5 米",
+        "status": "可借",
+        "holder": null
+      },
+      {
+        "id": "wc40",
+        "name": "备用会议投影仪（第四十行边界验证）-40",
+        "meta": "滚动到底部时确认操作按钮与状态标签对齐正常",
+        "status": "可借",
+        "holder": null
+      }
+    ]
+  }
+}

@@ -7,10 +7,18 @@ Proto.page("devices", {
         : c.rules.canReturn(d, c.role.id)
           ? '<button class="p-btn" data-action="return" data-id="' + c.esc(d.id) + '" data-rule="FR-R01">归还</button>'
           : '<button class="p-btn" data-action="borrow" data-id="' + c.esc(d.id) + '" data-rule="FR-B02">借用</button>';
-      return "<tr><td>" + c.esc(d.name) + '</td><td><span class="p-tag">' + c.esc(d.status) + "</span></td><td>" + act + "</td></tr>";
+      var sub = Object.prototype.hasOwnProperty.call(d, "meta")
+        ? '<span class="p-cell-sub">' + (d.meta ? c.esc(d.meta) : "—") + "</span>"
+        : "";
+      return "<tr><td>" + c.esc(d.name) + sub + '</td><td><span class="p-tag">' + c.esc(d.status) + "</span></td><td>" + act + "</td></tr>";
     }).join("");
+    var wrapClass = "p-table-wrap" + (c.data.devices.length > 10 ? " p-scroll" : "");
+    var foot = c.data.total || c.data.devices.length > 1
+      ? '<div class="p-table-foot"><span>显示 ' + c.data.devices.length + " 条" + (c.data.total ? "，共 " + c.data.total + " 条" : "") + "</span></div>"
+      : "";
     return '<section class="p-card"><h2 class="p-h">设备</h2>' +
-      '<table class="p-table"><thead><tr><th>名称</th><th>状态</th><th>操作</th></tr></thead><tbody>' + rows + "</tbody></table>" +
+      '<div class="' + wrapClass + '"><table class="p-table"><thead><tr><th>名称</th><th>状态</th><th>操作</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
+      foot +
       '<p class="p-pending p-review-only" data-open="Q-01">借用期限待定，表单暂不收集期限</p></section>';
   }
 });

@@ -15,12 +15,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@900&family=JetBrains+Mono:wght@400&display=swap">
-<link rel="stylesheet" href="home.css?v=e049af6389">
-<link rel="stylesheet" href="site.css?v=85e8aacbdc">
+<link rel="stylesheet" href="home.css?v=2">
+<link rel="stylesheet" href="site.css?v=2">
 <script src="site.js" defer></script>
 <script>
-  window.va = window.va || function () { 
-    (window.vaq = window.vaq || []).push(arguments); 
+  window.va = window.va || function () {
+    (window.vaq = window.vaq || []).push(arguments);
   };
 </script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -40,57 +40,71 @@
     </div>
   </div>
   <h1>Saan Kits</h1>
-  <p class="lead">Skills for everyday work: think through a problem, reverse-engineer an existing system, prepare research, write requirements, build a review prototype, or draw a business diagram. Choose what you need and install it in your AI assistant.</p>
-  <p class="skill-count">7 skills</p>
+  <p class="lead">Skills for everyday product work—from clarifying an unclear problem or legacy system, to research, specifications, review prototypes, and business diagrams.</p>
+  <div class="workflow-bar" data-workflow-filter role="group" aria-label="Filter skills by current task" hidden>
+    <button type="button" class="workflow-chip" data-scenario="all" aria-pressed="true">All</button>
+    <button type="button" class="workflow-chip" data-scenario="think" aria-pressed="false">Unclear problem</button>
+    <button type="button" class="workflow-chip" data-scenario="legacy" aria-pressed="false">Legacy system</button>
+    <button type="button" class="workflow-chip" data-scenario="spec" aria-pressed="false">PRD &amp; prototype</button>
+    <button type="button" class="workflow-chip" data-scenario="diagram" aria-pressed="false">Diagrams &amp; audits</button>
+  </div>
+  <p class="skill-count">7 skills · ordered along the product workflow</p>
   <ul class="skill-list" role="list">
-    <li class="skill">
-      <h2><a href="diagram/">Saan Diagram</a></h2>
-      <p>Use documents or whiteboard screenshots to explain a business, system, or process with architecture diagrams, flowcharts, and swimlanes.</p>
-      <p class="fit">Keep functions, roles, and systems distinct, with consistent layout and colors. Save a web page or image, or write to a Feishu/Lark whiteboard. Keep the source for later edits.</p>
-      <div class="copy-row"><pre id="code-diagram"><code>npx skills add yishan/saankits <span class="nb">--skill saan-diagram</span></code></pre><button type="button" class="copy" data-copy="diagram" aria-label="Copy the Saan Diagram install command" hidden></button></div>
-      <a class="more" href="diagram/">See diagram examples and how to use them</a>
+    <li class="skill" data-scenarios="think">
+      <div class="skill-meta"><span class="skill-step">01 · Clarify</span><span class="skill-ver">v0.1.1</span></div>
+      <h2><a href="inquiry/">Saan Inquiry</a></h2>
+      <p>Start a conversation when a problem is hard to describe or a choice is hard to make. Separate what you know from what you suspect, and consider other explanations.</p>
+      <p class="fit">Once you have enough to decide, bring the discussion together and choose a next step. Return with the results to see what changed.</p>
+      <div class="copy-row"><pre id="code-inquiry"><code>npx skills add yishan/saankits <span class="nb">--skill saan-inquiry</span></code></pre><button type="button" class="copy" data-copy="inquiry" aria-label="Copy the Saan Inquiry install command" hidden></button></div>
+      <a class="more" href="inquiry/">See conversation examples and how it works</a>
     </li>
-    <li class="skill">
-      <h2><a href="mermaid/">Saan Mermaid</a></h2>
-      <p>Add diagrams to Markdown, READMEs, or design documents, then update them by editing text. Draw workflows, system interactions, record states, and schedules.</p>
-      <p class="fit">With an approval checklist, check for missing steps, paths that bypass a required review, and decisions with no return path.</p>
-      <div class="copy-row"><pre id="code-mermaid"><code>npx skills add yishan/saankits <span class="nb">--skill saan-mermaid</span></code></pre><button type="button" class="copy" data-copy="mermaid" aria-label="Copy the Saan Mermaid install command" hidden></button></div>
-      <a class="more" href="mermaid/">See diagrams and workflow checks</a>
+    <li class="skill" data-scenarios="legacy spec">
+      <div class="skill-meta"><span class="skill-step">02 · Reverse-Engineer</span><span class="skill-ver">v0.1.1</span></div>
+      <h2><a href="xray/">Saan X-Ray</a></h2>
+      <p>Walk through an existing live system, codebase, or UI screenshots to understand what a project actually does today—in plain product language rather than a raw file tree.</p>
+      <p class="fit">Get a 5-minute System Overview Briefing first, with observed facts kept distinct from inferences and blind spots, then drill into As-Is module specifications on demand.</p>
+      <div class="copy-row"><pre id="code-xray"><code>npx skills add yishan/saankits <span class="nb">--skill saan-xray</span></code></pre><button type="button" class="copy" data-copy="xray" aria-label="Copy the Saan X-Ray install command" hidden></button></div>
+      <a class="more" href="xray/">See the two-pass workflow and safety modes</a>
     </li>
-    <li class="skill">
+    <li class="skill" data-scenarios="think spec">
+      <div class="skill-meta"><span class="skill-step">03 · Research</span><span class="skill-ver">v0.2.1</span></div>
       <h2><a href="discovery/">Saan Discovery</a></h2>
       <p>Prepare questions before an interview, then organize what people do, where they struggle, and what still needs asking. Use it for consumer, business, or public-service research.</p>
       <p class="fit">If you have an existing product, compare it with customer needs and identify what still needs checking. Save the work as an interview guide, research notes, or follow-up questions.</p>
       <div class="copy-row"><pre id="code-discovery"><code>npx skills add yishan/saankits <span class="nb">--skill saan-discovery</span></code></pre><button type="button" class="copy" data-copy="discovery" aria-label="Copy the Saan Discovery install command" hidden></button></div>
       <a class="more" href="discovery/">See how to prepare and organize research</a>
     </li>
-    <li class="skill">
+    <li class="skill" data-scenarios="spec legacy">
+      <div class="skill-meta"><span class="skill-step">04 · Specify</span><span class="skill-ver">v1.0.2</span></div>
       <h2><a href="prd-writing/">Saan PRD Writing</a></h2>
       <p>Bring requirements, review notes, and prototypes together in a document your team can discuss. Start with a whole project or describe just the feature being changed.</p>
       <p class="fit">Explain who can act, what they enter, what changes, and what happens on failure. Include acceptance scenarios and list decisions that are still open.</p>
       <div class="copy-row"><pre id="code-prd-writing"><code>npx skills add yishan/saankits <span class="nb">--skill saan-prd-writing</span></code></pre><button type="button" class="copy" data-copy="prd-writing" aria-label="Copy the Saan PRD Writing install command" hidden></button></div>
       <a class="more" href="prd-writing/">See the document structure and a worked example</a>
     </li>
-    <li class="skill">
+    <li class="skill" data-scenarios="spec">
+      <div class="skill-meta"><span class="skill-step">05 · Prototype</span><span class="skill-ver">v0.3.0</span></div>
       <h2><a href="prototype/">Saan Prototype</a></h2>
       <p>Give the team a prototype to try before development. Switch roles to see who can act, what changes when an action succeeds, and what the screen shows when it fails.</p>
       <p class="fit">Open questions and proposed wording are marked on the relevant screens. Bring one HTML file to the review and open it offline in a browser.</p>
       <div class="copy-row"><pre id="code-prototype"><code>npx skills add yishan/saankits <span class="nb">--skill saan-prototype</span></code></pre><button type="button" class="copy" data-copy="prototype" aria-label="Copy the Saan Prototype install command" hidden></button></div>
       <a class="more" href="prototype/">Try the example prototype</a>
     </li>
-    <li class="skill">
-      <h2><a href="inquiry/">Saan Inquiry</a></h2>
-      <p>Start a conversation when a problem is hard to describe or a choice is hard to make. Separate what you know from what you suspect, and consider other explanations.</p>
-      <p class="fit">Once you have enough to decide, bring the discussion together and choose a next step. Return with the results to see what changed.</p>
-      <div class="copy-row"><pre id="code-inquiry"><code>npx skills add . <span class="nb">--skill saan-inquiry</span></code></pre><button type="button" class="copy" data-copy="inquiry" aria-label="Copy the local Saan Inquiry install command" hidden></button></div>
-      <a class="more" href="inquiry/">See conversation examples and local installation</a>
+    <li class="skill" data-scenarios="diagram legacy">
+      <div class="skill-meta"><span class="skill-step">06 · Visualize</span><span class="skill-ver">v1.5.2</span></div>
+      <h2><a href="diagram/">Saan Diagram</a></h2>
+      <p>Use documents or whiteboard screenshots to explain a business, system, or process with architecture diagrams, flowcharts, and swimlanes.</p>
+      <p class="fit">Keep functions, roles, and systems distinct, with consistent layout and colors. Save a web page or image, or write to a Feishu/Lark whiteboard. Keep the source for later edits.</p>
+      <div class="copy-row"><pre id="code-diagram"><code>npx skills add yishan/saankits <span class="nb">--skill saan-diagram</span></code></pre><button type="button" class="copy" data-copy="diagram" aria-label="Copy the Saan Diagram install command" hidden></button></div>
+      <a class="more" href="diagram/">See diagram examples and how to use them</a>
     </li>
-    <li class="skill">
-      <h2><a href="xray/">Saan X-Ray</a></h2>
-      <p>Walk through an existing live system, codebase, or UI screenshots to understand what a project actually does today—in plain product language rather than a raw file tree.</p>
-      <p class="fit">Get a 5-minute System Overview Briefing first, with observed facts kept distinct from inferences and blind spots, then drill into As-Is module specifications on demand.</p>
-      <div class="copy-row"><pre id="code-xray"><code>npx skills add yishan/saankits <span class="nb">--skill saan-xray</span></code></pre><button type="button" class="copy" data-copy="xray" aria-label="Copy the Saan X-Ray install command" hidden></button></div>
-      <a class="more" href="xray/">See the two-pass workflow and safety modes</a>
+    <li class="skill" data-scenarios="diagram">
+      <div class="skill-meta"><span class="skill-step">07 · Document &amp; Audit</span><span class="skill-ver">v1.2.2</span></div>
+      <h2><a href="mermaid/">Saan Mermaid</a></h2>
+      <p>Add diagrams to Markdown, READMEs, or design documents, then update them by editing text. Draw workflows, system interactions, record states, and schedules.</p>
+      <p class="fit">With an approval checklist, check for missing steps, paths that bypass a required review, and decisions with no return path.</p>
+      <div class="copy-row"><pre id="code-mermaid"><code>npx skills add yishan/saankits <span class="nb">--skill saan-mermaid</span></code></pre><button type="button" class="copy" data-copy="mermaid" aria-label="Copy the Saan Mermaid install command" hidden></button></div>
+      <a class="more" href="mermaid/">See diagrams and workflow checks</a>
     </li>
   </ul>
   <section class="install" aria-labelledby="collection-install">

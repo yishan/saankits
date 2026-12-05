@@ -1,47 +1,68 @@
-/* Compare available skills by their outputs; each row opens its skill page. */
+/* Compare available skills along the product workflow; each row opens its skill page. */
 :root{
-  --paper:#F6F7F9; --ink:#1F2329; --muted:#5B6370; --line:#4E5563; --node:#E3E5EA; --node-hover:#D0D3D9; --code:#ECEEF2;
+  --paper:#F6F7F9; --sheet:#FFFFFF; --ink:#1F2329; --muted:#555D6B; --line:rgba(31,35,41,.14); --node:#E3E5EA; --node-hover:#C7CCD6; --code:#ECEEF2; --accent:#2B57C4;
   --f-display:"Noto Serif SC","Songti SC","STSong",serif;
   --f-body:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
   --f-mono:"JetBrains Mono","SF Mono",Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --paper:#15171B; --ink:#E8EAED; --muted:#A0A7B3; --line:#A0A7B3; --node:#262A31; --node-hover:#33373F; --code:#1D2026; color-scheme:dark}}
+  --paper:#15171B; --sheet:#1D2026; --ink:#E8EAED; --muted:#A0A7B3; --line:#33373F; --node:#262A31; --node-hover:#3A3F4B; --code:#1D2026; --accent:#7FA6FF; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --paper:#15171B; --ink:#E8EAED; --muted:#A0A7B3; --line:#A0A7B3; --node:#262A31; --node-hover:#33373F; --code:#1D2026; color-scheme:dark}
+  --paper:#15171B; --sheet:#1D2026; --ink:#E8EAED; --muted:#A0A7B3; --line:#33373F; --node:#262A31; --node-hover:#3A3F4B; --code:#1D2026; --accent:#7FA6FF; color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.7;
   padding-left:max(40px,env(safe-area-inset-left,0px));padding-right:max(40px,env(safe-area-inset-right,0px))}
-main{max-width:640px;margin:0 auto;padding-block:40px 64px}
-h1{margin:0;font-family:var(--f-display);font-weight:900;font-size:clamp(44px,9vw,72px);line-height:1.1}
+main{max-width:660px;margin:0 auto;padding-block:40px calc(64px + env(safe-area-inset-bottom,0px))}
+h1{margin:0;font-family:var(--f-display);font-weight:900;font-size:clamp(44px,9vw,72px);line-height:1.1;letter-spacing:-.015em}
 .lead{margin:16px 0 0;font-size:18px;color:var(--muted);text-wrap:balance}
-.skill-count{margin:40px 0 20px;font-size:13.5px;color:var(--muted)}
+.workflow-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:32px 0 0}
+.workflow-bar[hidden]{display:none}
+.workflow-chip{appearance:none;border:1px solid var(--line);background:var(--sheet);color:var(--muted);font:13px/1.4 var(--f-body);padding:6px 12px;border-radius:999px;cursor:pointer;min-height:34px;transition:color .15s ease-out,background-color .15s ease-out,border-color .15s ease-out,transform .12s ease-out}
+.workflow-chip:active{transform:scale(.96)}
+.workflow-chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.skill-count{margin:24px 0 22px;font-size:13.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .skill-list{--marker-offset:32px;list-style:none;margin:0;padding:0;display:grid}
-.skill{position:relative;display:grid;gap:8px;padding:0 0 36px;min-width:0}
-/* Connect title centers; the last circle ends the list. */
-.skill::before{content:"";position:absolute;box-sizing:border-box;left:calc(0px - var(--marker-offset));top:8px;width:14px;height:14px;border:2px solid var(--node-hover);border-radius:50%;background:var(--paper);z-index:1;pointer-events:none}
-.skill:not(:last-child)::after{content:"";position:absolute;left:calc(6.5px - var(--marker-offset));top:15px;width:1px;height:100%;background:var(--node-hover);pointer-events:none}
+.skill{position:relative;display:grid;gap:8px;padding:0 0 38px;min-width:0;transition:opacity .2s ease-out}
+.skill.is-dimmed{opacity:.34}
+/* Connect node markers along the workflow spine; the last circle ends the list. */
+.skill::before{content:"";position:absolute;box-sizing:border-box;left:calc(0px - var(--marker-offset));top:28px;width:14px;height:14px;border:2px solid var(--node-hover);border-radius:50%;background:var(--paper);z-index:1;pointer-events:none;transition:border-color .18s ease-out,background-color .18s ease-out,box-shadow .18s ease-out}
+.skill:not(:last-child)::after{content:"";position:absolute;left:calc(6.5px - var(--marker-offset));top:35px;width:1px;height:100%;background:var(--line);pointer-events:none}
+.skill:focus-within::before,.skill.is-match::before{border-color:var(--accent);background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 16%,transparent)}
 .skill:last-child{padding-bottom:0}
-.skill h2{margin:0;font-size:22px;font-weight:500;line-height:1.4}
+.skill-meta{display:flex;align-items:center;gap:10px;font-family:var(--f-mono);font-size:12px;line-height:1.4;color:var(--muted);letter-spacing:.04em}
+.skill-step{text-transform:uppercase}
+.skill-ver{opacity:.75}
+.skill h2{margin:0;font-size:22px;font-weight:500;line-height:1.35}
 .skill h2 a{color:inherit;text-decoration:none}
-.skill h2 a:hover,.more:hover{text-decoration:underline;text-underline-offset:4px}
 .skill p{margin:0}
-.fit{font-size:14.5px;color:var(--muted)}
+.fit{font-size:14.5px;color:var(--muted);text-wrap:pretty}
 .skill .copy-row{margin-top:8px}
-.more{justify-self:start;margin-top:4px;font-size:14.5px;color:var(--muted);text-decoration:none}
+.more{justify-self:start;display:inline-flex;align-items:center;gap:4px;margin-top:4px;font-size:14.5px;color:var(--muted);text-decoration:none;transition:color .15s ease-out}
+.more::after{content:"→";font-family:var(--f-body);transition:transform .15s ease-out}
 .planned{margin:24px 0 0;font-size:14.5px;color:var(--muted)}
-.install{display:grid;gap:12px;margin-top:48px}
+.install{display:grid;gap:12px;margin-top:48px;padding-top:32px;border-top:1px solid var(--line)}
 .install h2{font-size:18px;font-weight:500;margin:0}
 .install p{margin:0;font-size:14.5px;color:var(--muted)}
 .install summary{cursor:pointer;font-size:14.5px;color:var(--muted)}
 .install details .copy-row{margin-top:12px}
 pre{font-family:var(--f-mono);font-size:13px;line-height:1.7}
 .hero-top{margin-bottom:32px}
+@media(hover:hover) and (pointer:fine){
+  .workflow-chip:not([aria-pressed="true"]):hover{color:var(--ink);border-color:var(--node-hover)}
+  .skill:hover::before{border-color:var(--accent);background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 16%,transparent)}
+  .skill h2 a:hover{text-decoration:underline;text-underline-offset:4px}
+  .more:hover{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+  .more:hover::after{transform:translateX(3px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .workflow-chip,.skill,.skill::before,.more,.more::after{transition:none}
+  .workflow-chip:active,.more:hover::after{transform:none}
+}
 @media(max-width:560px){
  body{padding-left:max(32px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
  main{padding-top:24px}
  .skill-list{--marker-offset:24px}
+ .workflow-chip{min-height:40px;padding:8px 14px}
 }
-
 .site-footer{margin-top:24px}

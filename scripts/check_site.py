@@ -110,6 +110,28 @@ def main():
             assert actual == fresh, f'{demo}: rebuild with skills/saan-prototype/scripts/build.py {manifest}'
     print('PASS: prototype demos match a fresh build')
 
+    # Verify every skill's SKILL.md version matches its English/Chinese pages and homepage badges
+    home_en = (SITE / 'index.html').read_text(encoding='utf-8')
+    home_zh = (SITE / 'zh' / 'index.html').read_text(encoding='utf-8')
+    for skill_dir in sorted((ROOT / 'skills').glob('saan-*')):
+        short = skill_dir.name.removeprefix('saan-')
+        skill_md = (skill_dir / 'SKILL.md').read_text(encoding='utf-8')
+        m = re.search(r'''^  version: ["']?([\d.]+)["']?$''', skill_md, re.M)
+        assert m, f'{skill_dir}: missing metadata.version in SKILL.md'
+        expected = f'v{m[1]}'
+        for lang in ('', 'zh'):
+            page_path = SITE / short / lang / 'index.html'
+            page_text = page_path.read_text(encoding='utf-8')
+            pm = re.search(r'<span class="skill-version">(v[\d.]+)</span>', page_text)
+            assert pm and pm[1] == expected, f'{page_path}: expected {expected}, found {pm[1] if pm else None}'
+        for home_path, home_text, href in (
+            (SITE / 'index.html', home_en, f'href="{short}/"'),
+            (SITE / 'zh' / 'index.html', home_zh, f'href="../{short}/zh/"'),
+        ):
+            hm = re.search(rf'<span class="skill-ver">(v[\d.]+)</span></div>\s*<h2><a {re.escape(href)}>', home_text)
+            assert hm and hm[1] == expected, f'{home_path}: expected {short} {expected}, found {hm[1] if hm else None}'
+    print('PASS: all skill versions match SKILL.md across detail and overview pages')
+
 
 if __name__ == '__main__':
     main()

@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@900&family=JetBrains+Mono:wght@400&display=swap">
 <link rel="stylesheet" href="prototype.css?v=ce55511b56">
-<link rel="stylesheet" href="../site.css?v=85e8aacbdc">
+<link rel="stylesheet" href="../site.css?v=2">
 <script src="../site.js" defer></script>
 <script>
   window.va = window.va || function () { 
@@ -41,7 +41,7 @@
       </details>
     </div>
     </div>
-    <div class="skill-heading"><h1>Saan Prototype</h1><span class="skill-version">v0.2.1</span></div>
+    <div class="skill-heading"><h1>Saan Prototype</h1><span class="skill-version">v0.3.0</span></div>
     <p class="lead">Turn the key steps in your requirements into a prototype your team can try before development.</p>
     <p>Open the prototype and try another role or scenario. See who can take an action, what changes when it succeeds, and what the screen shows when it fails. Open decisions and proposed wording are marked where they matter, so the team can discuss them on the page.</p>
     <dl class="intro">
@@ -54,7 +54,7 @@
   <section aria-labelledby="example">
     <h2 id="example">Try borrowing a projector</h2>
     <div class="demo">
-      <p>This example is in Chinese. Choose 「投影仪可借」 (projector available) and click 「借用」 (Borrow). Then try the same button in 「投影仪已被乙借出」 (already borrowed by employee B). Turn on annotations to see the open question about borrowing periods and overdue equipment.</p>
+      <p>This example is in Chinese. Choose 「投影仪可借」 (projector available) and click 「借用」 (Borrow). Then try the same button in 「投影仪已被乙借出」 (already borrowed by employee B). Switch the review bar toggle to 「最坏情况」 (Worst-case) to test overly long names, unbreakable IDs, missing notes, and a 40-row list. Turn on annotations to see the open question about borrowing periods and overdue equipment.</p>
       <iframe src="example.html" title="Saan Prototype example: device borrowing" loading="lazy"></iframe>
       <p class="note">Sample data is fictional. <a href="example.html">Open the example on its own</a>.</p>
     </div>
@@ -92,6 +92,7 @@
     <h2 id="review">What reviewers can do</h2>
     <ul class="rules">
       <li>Switch scenarios to reset the data and set the time for that case. For instance, try cancelling the same booking before and after it starts.</li>
+      <li>Switch between Demo data and Worst-case (<code>演示数据 / 最坏情况</code>) in place to check long names, two-line titles, unbreakable strings, missing fields, and 40-row scroll layouts.</li>
       <li>Switch roles to compare what each person can see and do on the same page.</li>
       <li>Turn on annotations to see proposed wording, open questions, and the rules behind each action. Turn them off to focus on the flow.</li>
       <li>Choose a neutral, blue, or dark theme for the review.</li>
@@ -112,6 +113,7 @@
       <tbody>
         <tr><td>Six page layouts</td><td>Choosing how to organize a page</td><td>Lists, detail pages, forms, dialogs, states, and timelines</td></tr>
         <tr><td>Three themes</td><td>Choosing colors for the review</td><td>Neutral, blue, and dark, each checked for contrast</td></tr>
+        <tr><td>Worst-case content</td><td>Pages with dynamic data</td><td>Long names, two-line subtitles, unbreakable strings, empty values, and 40-row lists in <code>worst-case.json</code></td></tr>
         <tr><td>Design profile</td><td>Matching an existing design system</td><td>Its themes, component names, and wording rules, plus checks for unknown components, forbidden wording, extra primary buttons, and hard-coded colors</td></tr>
         <tr><td><code>build.py</code> and <code>check.py</code></td><td>After a change</td><td>Package one HTML file and check IDs, states, wording, and requests for outside resources</td></tr>
         <tr><td>Device-borrowing example · Chinese</td><td>Seeing how a full prototype fits together</td><td>The requirements, rules, scenarios, pages, and their source references</td></tr>

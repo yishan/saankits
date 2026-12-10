@@ -35,10 +35,19 @@ from i18n import tr, join_labels
 DEFAULT_BRAND = "#3370FF"   # 飞书蓝
 PRESETS = {"gray": DEFAULT_BRAND, "blue": "#1456F0"}   # backward-compatible `theme:` names
 NEUTRAL = {
-    "paper": "#FFFFFF", "rule": "#D5D8DE", "ink": "#1F2329", "muted": "#4E5969", "soft": "#4E5563",
-    "node": "#E3E5EA", "hub": "#D0D3D9", "node_text": "#1F2329", "frame": "#BBBFC4",
-    "header": "#1F2329", "meta": "#5E62D6", "ai_fill": "#FDEBD8", "ai_stroke": "#F5C99B",
+    "paper": "#FFFFFF", "rule": "#DCE2EB", "ink": "#1E2430", "muted": "#526074", "soft": "#4A5568",
+    "node": "#E5EAF1", "hub": "#CFD7E3", "node_text": "#1E2430", "frame": "#BAC4D3",
+    "header": "#1E2430", "meta": "#5E62D6", "ai_fill": "#FEF3E2", "ai_stroke": "#EBB873",
 }
+# Multi-hue soft pastel tiers for layered & zoned architectures (passes CT1/CT2 on white paper).
+PASTELS = [
+    {"band": "#EFF5FF", "border": "#B8D0F8", "label": "#DCE9FE", "chip": "#F5F9FF", "title": "#1E3A5F"},
+    {"band": "#F4F1FE", "border": "#C9BEF4", "label": "#E5DDFC", "chip": "#F8F6FF", "title": "#362B66"},
+    {"band": "#ECF8F3", "border": "#A5D8C2", "label": "#D3F0E4", "chip": "#F3FBF8", "title": "#1A4D3E"},
+    {"band": "#FEF7EB", "border": "#EDCA8E", "label": "#FDEBD0", "chip": "#FFFBF3", "title": "#613D12"},
+    {"band": "#FDF2F2", "border": "#EEBCBC", "label": "#FADEDE", "chip": "#FEF7F7", "title": "#632626"},
+    {"band": "#F1F4F9", "border": "#C1CCDC", "label": "#E1E7F0", "chip": "#F7F9FC", "title": "#2C3B52"},
+]
 TITLEBARS = ("plain", "outline", "gray", "brand", "dark")
 
 
@@ -100,34 +109,40 @@ def make_theme(brand=None, titlebar="plain"):
     if titlebar not in TITLEBARS:
         raise SpecError(f"titlebar '{titlebar}' 无效，可选 {TITLEBARS}")
     t = dict(NEUTRAL)
-    sys_ext = mix(brand, "#FFFFFF", 0.45)
+    # Harmonize system fills with the soft pastel visual language:
+    # both internal and external systems use light pastel fills + dark text,
+    # distinguished by tint depth and border weight.
+    sys_int = mix(brand, "#FFFFFF", 0.78)
+    sys_int_stroke = mix(brand, "#FFFFFF", 0.30)
+    sys_ext = mix(brand, "#F8FAFC", 0.90)
+    sys_ext_stroke = mix(brand, "#FFFFFF", 0.55)
     tint = mix(brand, "#FFFFFF", 0.86)
     # 文字和描边用主色时要看得清：对比度须 > 4.51（W3C WCAG AA 4.5:1），不够就调整明度（VI 色相不变）
-    accent, sys_int = brand, brand
+    accent = brand
     for k in range(1, 21):
         if contrast(accent, tint) > 4.51 and contrast(accent, "#E9ECF1") > 4.51:
             break
         accent = mix(brand, "#0B1B3A", k * 0.05)
     if contrast(sys_int, on(sys_int)) <= 4.51:
         for k in range(1, 21):
-            sys_int = mix(brand, "#0B1B3A", k * 0.05)
-            if contrast(sys_int, "#FFFFFF") > 4.51:
+            sys_int = mix(brand, "#FFFFFF", min(0.92, 0.78 + k * 0.02))
+            if contrast(sys_int, NEUTRAL["ink"]) > 4.51:
                 break
     if contrast(sys_ext, on(sys_ext)) <= 4.51:
         for k in range(1, 21):
-            sys_ext = mix(brand, "#FFFFFF", 0.45 + k * 0.025)
+            sys_ext = mix(brand, "#F8FAFC", min(0.95, 0.90 + k * 0.01))
             if contrast(sys_ext, NEUTRAL["ink"]) > 4.51:
                 break
     t.update({
         "accent": accent, "accent_tint": tint, "accent_zone": mix(brand, "#FFFFFF", 0.88),
-        "sys_int": sys_int, "sys_int_text": on(sys_int),
-        "sys_ext": sys_ext, "sys_ext_text": on(sys_ext),
+        "sys_int": sys_int, "sys_int_text": on(sys_int), "sys_int_stroke": sys_int_stroke,
+        "sys_ext": sys_ext, "sys_ext_text": on(sys_ext), "sys_ext_stroke": sys_ext_stroke,
         "zone": "#E9ECF1", "zone_core": mix(brand, "#FFFFFF", 0.88), "zone_warm": "#FCEBD3",
     })
     bar = {"plain": t["paper"], "outline": t["paper"], "gray": "#EDEEF0", "brand": sys_int, "dark": "#2B2F36"}[titlebar]
-    # plain（默认）：白底无边框，只有标题文字；outline：白底 + 中性灰 1px 线框；其余为实心底色，边框与底色同色
+    # plain（默认）：白底无边框左对齐标题；outline：白底 + 中性灰 1px 线框；其余为实心底色，边框与底色同色
     edge = t["frame"] if titlebar == "outline" else bar
-    t.update({"titlebar": bar, "titletext": on(bar), "titleedge": edge})
+    t.update({"titlebar": bar, "titletext": on(bar), "titleedge": edge, "titlebar_mode": titlebar})
     return t
 FONT = "'PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',system-ui,sans-serif"
 MONO = "'Geist Mono','SF Mono',Menlo,Consolas,ui-monospace,monospace"
@@ -798,20 +813,26 @@ class Diagram:
           f'role="img" xml:lang="{esc(t.get("language", "zh-CN"))}" aria-labelledby="{slug}-title {slug}-desc" font-family="{FONT}">')
         A(f'<title id="{slug}-title">{esc(title)}</title><desc id="{slug}-desc">{esc(self.spec.get("desc", title))}</desc>')
         A('<defs>')
+        A(f'<filter id="{slug}-sh" x="-6%" y="-10%" width="112%" height="132%">'
+          f'<feDropShadow dx="0" dy="1.5" stdDeviation="1.8" flood-color="#0F172A" flood-opacity="0.06"/></filter>')
         for k, col in (("flow", t["ink"]), ("data", t["muted"]), ("meta", t["meta"]), ("accent", t["accent"])):
-            A(f'<marker id="{slug}-m-{k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
-              f'orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9" fill="none" stroke="{col}" stroke-width="1.6" '
-              f'stroke-linejoin="round"/></marker>')
+            A(f'<marker id="{slug}-m-{k}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" '
+              f'orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 L2.8,5 Z" fill="{col}"/></marker>')
         A('</defs>')
         A(f'<rect width="{W}" height="{H}" fill="{t["paper"]}"/>')
         edge = f' stroke="{t["titleedge"]}"' if t["titleedge"] != t["titlebar"] else ""
         A(f'<rect x="{BODY_PAD+0.5}" y="0.5" width="{W-2*BODY_PAD-1}" height="{TOP_TITLE-1}" fill="{t["titlebar"]}" data-ct="titlebar"{edge}/>')
-        A(f'<text x="{W/2}" y="{TOP_TITLE/2+5}" text-anchor="middle" fill="{t["titletext"]}" font-size="16" font-weight="600">{esc(title)}</text>')
+        if t.get("titlebar_mode", "plain") == "plain":
+            A(f'<text x="{BODY_PAD+2}" y="{TOP_TITLE/2+6}" text-anchor="start" fill="{t["titletext"]}" font-size="18" font-weight="600">{esc(title)}</text>')
+        else:
+            A(f'<text x="{W/2}" y="{TOP_TITLE/2+5}" text-anchor="middle" fill="{t["titletext"]}" font-size="16" font-weight="600">{esc(title)}</text>')
         stages, rule, divider = self.chrome(legend_y)
-        for (fx, fy, fw, fh), (hx, hy, hw, hh), label in stages:
+        for idx, ((fx, fy, fw, fh), (hx, hy, hw, hh), label) in enumerate(stages):
+            pal = PASTELS[idx % len(PASTELS)]
             A(f'<rect x="{fx}" y="{fy}" width="{fw}" height="{fh}" fill="none" stroke="{t["rule"]}"/>')
             if self.show_header:
-                A(f'<text x="{hx+hw/2}" y="{hy+hh/2+5}" text-anchor="middle" fill="{t["header"]}" font-size="14" font-weight="600">{esc(label)}</text>')
+                A(f'<rect x="{hx+0.5}" y="{hy+0.5}" width="{hw-1}" height="{hh-1}" fill="{pal["band"]}" stroke="{pal["border"]}" stroke-width="1"/>')
+                A(f'<text x="{hx+hw/2}" y="{hy+hh/2+5}" text-anchor="middle" fill="{pal["title"]}" font-size="14" font-weight="600">{esc(label)}</text>')
         if rule:
             A(f'<line x1="{rule[0]}" y1="{rule[1]}" x2="{rule[2]}" y2="{rule[3]}" stroke="{t["rule"]}"/>')
         if divider:
@@ -829,11 +850,14 @@ class Diagram:
         for c in self.containers.values():
             if not (c.frame or c.core):
                 continue
-            fill = t["accent_zone"] if c.core else "none"
+            fill = t["accent_zone"] if c.core else "#F8FAFC"
             stroke = (t["accent"] if c.core else t["frame"]) if c.frame else "none"
             A(f'<rect x="{c.x:.1f}" y="{c.y:.1f}" width="{c.w:.1f}" height="{c.h:.1f}" rx="8" fill="{fill}" stroke="{stroke}" stroke-width="1"/>')
+        z_idx = 0
         for ov in self.spec.get("overlays") or []:
-            self._overlay(A, ov)
+            self._overlay(A, ov, z_idx)
+            if ov.get("kind") == "zone" and ov.get("tone", "neutral") == "neutral" and not ov.get("fill"):
+                z_idx += 1
         # edges behind nodes
         labels = []
         for e, pts, _ in routes:
@@ -852,10 +876,10 @@ class Diagram:
                 lc = t["meta"] if e["kind"] == "meta" else (t["accent"] if e.get("emphasis") else t["soft"])
                 labels.append((x, y, w, h, e["label"], lc))
         for x, y, w, h, s, lc in labels:  # rule 6: masks before nodes
-            A(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w}" height="{h}" fill="{t["paper"]}"/>')
+            A(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w}" height="{h}" rx="4" fill="{t["paper"]}"/>')
             A(f'<text x="{x+w/2:.1f}" y="{y+12:.1f}" text-anchor="middle" fill="{lc}" font-size="{FS}" font-weight="500">{esc(s)}</text>')
         for n in self.nodes.values():
-            self._node(A, n)
+            self._node(A, n, slug)
         self._legend(A, legend_y, W, slug)
         A('</svg>')
         return "\n".join(o), W, H
@@ -887,11 +911,11 @@ class Diagram:
 
     def node_style(self, n):
         t = self.t
-        fill = {"module": t["node"], "hub": t["hub"], "optional": t["paper"], "decision": t["paper"],
+        fill = {"module": t["paper"], "hub": t["hub"], "optional": t["paper"], "decision": t["paper"],
                 "ai": t["ai_fill"], "label": "none", "doc": t["paper"], "store": t["paper"]}[n.kind]
-        if n.kind == "module" and self.in_zone(n):
-            fill = t["paper"]
         stroke, dash, weight = None, None, 600 if n.kind == "hub" else 400
+        if n.kind == "module":
+            stroke = t["frame"]
         if n.kind == "optional":
             stroke, dash = t["frame"], "4,3"
         if n.kind == "decision":
@@ -910,13 +934,17 @@ class Diagram:
             return t["sys_int"], t["sys_int_text"]
         return t["sys_ext"], t["sys_ext_text"]
 
-    def _node(self, A, n):
+    def _node(self, A, n, slug="biz"):
         t = self.t
+        sh = f' filter="url(#{slug}-sh)"'
         if n.kind in ("system", "external"):
             fill, tc = self.sys_style(n)
-            A(f'<rect x="{n.x:.1f}" y="{n.y:.1f}" width="{n.w:.1f}" height="{n.h:.1f}" rx="8" fill="{fill}"/>')
+            sc = t["sys_int_stroke"] if n.kind == "system" else t["sys_ext_stroke"]
+            sw = "1.2" if n.kind == "system" else "1"
+            sys_sa = f' stroke="{sc}" stroke-width="{sw}"' if not t.get("sys_unified") else f' stroke="{t["sys_ext_stroke"]}" stroke-width="1"'
+            A(f'<rect x="{n.x:.1f}" y="{n.y:.1f}" width="{n.w:.1f}" height="{n.h:.1f}" rx="8" fill="{fill}"{sys_sa}{sh}/>')
             ty = n.cy + 4 - (6 if n.sub else 0)
-            A(f'<text x="{n.cx:.1f}" y="{ty:.1f}" text-anchor="middle" fill="{tc}" font-size="{FS}" font-weight="500">{esc(n.label)}</text>')
+            A(f'<text x="{n.cx:.1f}" y="{ty:.1f}" text-anchor="middle" fill="{tc}" font-size="{FS}" font-weight="{600 if n.kind == "system" else 500}">{esc(n.label)}</text>')
             if n.sub:
                 A(f'<text x="{n.cx:.1f}" y="{ty+13:.1f}" text-anchor="middle" fill="{tc}" font-size="9" font-family="{MONO}">{esc(n.sub)}</text>')
             return
@@ -924,19 +952,20 @@ class Diagram:
             A(f'<text x="{n.cx:.1f}" y="{n.cy+4:.1f}" text-anchor="middle" fill="{t["soft"]}" font-size="{FS}">{esc(n.label)}</text>')
             return
         fill, stroke, dash, weight = self.node_style(n)
-        sa = f' stroke="{stroke}" stroke-width="1"' if stroke else ""
+        sw = "1.5" if n.core else "1"
+        sa = f' stroke="{stroke}" stroke-width="{sw}"' if stroke else ""
         if dash:
             sa += f' stroke-dasharray="{dash}"'
         if n.kind == "decision":
             pts = f"{n.cx},{n.y} {n.r},{n.cy} {n.cx},{n.b} {n.x},{n.cy}"
-            A(f'<polygon points="{pts}" fill="{fill}"{sa}/>')
+            A(f'<polygon points="{pts}" fill="{fill}"{sa}{sh}/>')
         elif n.kind == "doc":     # 单据 / 文档：底边波浪
             w4, yb = n.w / 4, n.b - 4
             d = (f"M{n.x:.1f},{n.y:.1f} H{n.r:.1f} V{yb:.1f} "
                  f"Q{n.r - w4:.1f},{yb + 8:.1f} {n.cx:.1f},{yb:.1f} T{n.x:.1f},{yb:.1f} Z")
-            A(f'<path d="{d}" fill="{fill}"{sa}/>')
+            A(f'<path d="{d}" fill="{fill}"{sa}{sh}/>')
         elif n.kind == "store":   # 数据存储（Gane-Sarson）：右侧开口 + 左侧编号格
-            A(f'<rect data-ct="stroked" x="{n.x:.1f}" y="{n.y:.1f}" width="{n.w:.1f}" height="{n.h:.1f}" fill="{fill}"/>')
+            A(f'<rect data-ct="stroked" x="{n.x:.1f}" y="{n.y:.1f}" width="{n.w:.1f}" height="{n.h:.1f}" fill="{fill}"{sh}/>')
             A(f'<path d="M{n.r:.1f},{n.y:.1f} H{n.x:.1f} V{n.b:.1f} H{n.r:.1f}" fill="none" stroke="{stroke}"/>')
             if n.sub:
                 A(f'<line x1="{n.x + 28:.1f}" y1="{n.y:.1f}" x2="{n.x + 28:.1f}" y2="{n.b:.1f}" stroke="{stroke}"/>')
@@ -945,7 +974,8 @@ class Diagram:
             self._badge(A, n)
             return
         else:
-            A(f'<rect x="{n.x:.1f}" y="{n.y:.1f}" width="{n.w:.1f}" height="{n.h:.1f}" rx="4" fill="{fill}"{sa}/>')
+            node_sh = "" if n.kind == "optional" else sh
+            A(f'<rect x="{n.x:.1f}" y="{n.y:.1f}" width="{n.w:.1f}" height="{n.h:.1f}" rx="6" fill="{fill}"{sa}{node_sh}/>')
         ty = n.cy + 4 - (6 if n.sub else 0)
         # The rectangle backdrop tracker cannot infer polygon/path interiors.
         # Associate only the node's own labels with its actual fill; treating its
@@ -1018,22 +1048,32 @@ class Diagram:
         bt = max(b.b for b in boxes) + pad + (0 if top else grow)
         return x, y, r, bt, top
 
-    def _overlay(self, A, ov):
+    def _overlay(self, A, ov, z_idx=0):
         t = self.t
         x, y, r, bt, top = self.overlay_rect(ov)
         kind = ov.get("kind", "ai")
         if kind == "zone":
-            A(f'<rect x="{x:.1f}" y="{y:.1f}" width="{r-x:.1f}" height="{bt-y:.1f}" rx="10" fill="{self.zone_fill(ov)}"/>')
+            tone = ov.get("tone", "neutral")
+            if tone == "neutral" and not ov.get("fill"):
+                pal = PASTELS[z_idx % len(PASTELS)]
+                zf, zs, zc = pal["band"], pal["border"], pal["title"]
+            elif tone == "core":
+                zf, zs, zc = self.zone_fill(ov), mix(t["accent"], "#FFFFFF", 0.45), t["accent"]
+            elif tone == "warm":
+                zf, zs, zc = self.zone_fill(ov), t["ai_stroke"], "#613D12"
+            else:
+                zf, zs, zc = self.zone_fill(ov), None, t["ink"]
+            sa = f' stroke="{zs}" stroke-width="1"' if zs else ""
+            A(f'<rect x="{x:.1f}" y="{y:.1f}" width="{r-x:.1f}" height="{bt-y:.1f}" rx="10" fill="{zf}"{sa}/>')
             al = ov.get("title_align", "left")
             tx, an = {"left": (x + 12, "start"), "center": ((x + r) / 2, "middle"), "right": (r - 12, "end")}[al]
-            c = t["accent"] if ov.get("tone") == "core" else t["ink"]
-            A(f'<text x="{tx:.1f}" y="{y+18:.1f}" text-anchor="{an}" fill="{c}" font-size="13" font-weight="600">{esc(ov.get("label", ""))}</text>')
+            A(f'<text x="{tx:.1f}" y="{y+18:.1f}" text-anchor="{an}" fill="{zc}" font-size="13" font-weight="600">{esc(ov.get("label", ""))}</text>')
             return
         if kind == "ai":
-            A(f'<rect x="{x:.1f}" y="{y:.1f}" width="{r-x:.1f}" height="{bt-y:.1f}" rx="4" fill="{t["ai_fill"]}"/>')
+            A(f'<rect x="{x:.1f}" y="{y:.1f}" width="{r-x:.1f}" height="{bt-y:.1f}" rx="6" fill="{t["ai_fill"]}" stroke="{t["ai_stroke"]}" stroke-width="1"/>')
             col = t["ink"]
         else:  # scope: dashed outline, no fill (二期范围 / 试点单位 …)
-            A(f'<rect x="{x:.1f}" y="{y:.1f}" width="{r-x:.1f}" height="{bt-y:.1f}" rx="4" fill="none" stroke="{t["soft"]}" stroke-dasharray="4,3"/>')
+            A(f'<rect x="{x:.1f}" y="{y:.1f}" width="{r-x:.1f}" height="{bt-y:.1f}" rx="6" fill="none" stroke="{t["soft"]}" stroke-dasharray="4,3"/>')
             col = t["soft"]
         label = ov.get("label", "")
         if top:
@@ -1064,15 +1104,15 @@ class Diagram:
         it = []
         if "hub" in used_n: it.append(("rect", t["hub"], None, tr(self.t, '主线节点')))
         dfd = self.spec.get("profile") == "dfd"
-        if "module" in used_n: it.append(("rect", t["node"], None, tr(self.t, '处理过程') if dfd else tr(self.t, '功能模块')))
+        if "module" in used_n: it.append(("rect", t["paper"], t["frame"], tr(self.t, '处理过程') if dfd else tr(self.t, '功能模块')))
         if any(n.core for n in self.nodes.values()) or any(c.core for c in self.containers.values()):
             it.append(("rect", t["accent_tint"], t["accent"], tr(self.t, '核心业务')))
         if "decision" in used_n: it.append(("diamond", t["paper"], t["ink"], tr(self.t, '判断')))
         if "optional" in used_n: it.append(("rect", t["paper"], t["frame"], tr(self.t, '可选环节')))
-        if any(c.frame for c in self.containers.values()): it.append(("rect", "none", t["frame"], tr(self.t, '业务域')))
+        if any(c.frame for c in self.containers.values()): it.append(("rect", "#F8FAFC", t["frame"], tr(self.t, '业务域')))
         if "system" in used_n and not (t.get("sys_unified") and "external" in used_n):
-            it.append(("sys", t["sys_int"], None, tr(self.t, '系统') if t.get("sys_unified") else tr(self.t, '内部系统')))
-        if "external" in used_n: it.append(("sys", t["sys_ext"], None, tr(self.t, '外部实体') if dfd else (tr(self.t, '系统') if t.get("sys_unified") else tr(self.t, '外部服务'))))
+            it.append(("sys", t["sys_int"], t["sys_ext_stroke"] if t.get("sys_unified") else t["sys_int_stroke"], tr(self.t, '系统') if t.get("sys_unified") else tr(self.t, '内部系统')))
+        if "external" in used_n: it.append(("sys", t["sys_ext"], t["sys_ext_stroke"], tr(self.t, '外部实体') if dfd else (tr(self.t, '系统') if t.get("sys_unified") else tr(self.t, '外部服务'))))
         if "flow" in used_e: it.append(("line", "flow", None, tr(self.t, '业务主流程')))
         # return lines share the data glyph but mean "go back", so they get their own legend entry
         for kinds, lab in ((("data", "bidir"), '数据 / 集成 / 推送'), (("return",), '退回')):
@@ -1085,7 +1125,8 @@ class Diagram:
         if "scope" in ovk: it.append(("rect", "none", t["soft"], tr(self.t, '范围标注')))
         for tone, lab in (("neutral", '业务域'), ("core", '核心业务域'), ("warm", '扩展与规划')):
             if any(ov.get("kind") == "zone" and ov.get("tone", "neutral") == tone for ov in self.spec.get("overlays") or []):
-                it.append(("rect", {"neutral": t["zone"], "core": t["zone_core"], "warm": t["zone_warm"]}[tone], None, tr(self.t, lab)))
+                zf, zs = {"neutral": (PASTELS[0]["band"], PASTELS[0]["border"]), "core": (t["zone_core"], mix(t["accent"], "#FFFFFF", 0.45)), "warm": (t["zone_warm"], t["ai_stroke"])}[tone]
+                it.append(("rect", zf, zs, tr(self.t, lab)))
         if "doc" in used_n: it.append(("rect", t["paper"], t["muted"], tr(self.t, '单据 / 文档')))
         if "store" in used_n: it.append(("rect", t["paper"], t["muted"], tr(self.t, '数据存储')))
         if self.controls(): it.append(("rect", t["ink"], None, tr(self.t, '控制点')))
@@ -1115,7 +1156,8 @@ class Diagram:
             elif kind == "diamond":
                 A(f'<polygon points="{x+14},{y+1} {x+28},{y+10} {x+14},{y+19} {x},{y+10}" fill="{c}" stroke="{s}"/>'); x += 36
             elif kind == "sys":
-                A(f'<rect x="{x}" y="{y+1}" width="28" height="18" rx="6" fill="{c}"/>'); x += 36
+                sa = f' stroke="{s}" stroke-width="1"' if s else ""
+                A(f'<rect x="{x}" y="{y+1}" width="28" height="18" rx="6" fill="{c}"{sa}/>'); x += 36
             else:
                 col = {"flow": t["ink"], "data": t["muted"], "link": t["muted"], "meta": t["meta"], "accent": t["accent"]}[c]
                 dash = {"flow": "", "data": ' stroke-dasharray="2,3"', "link": "", "meta": ' stroke-dasharray="5,4"', "accent": ""}[c]
@@ -1509,10 +1551,10 @@ class Scene:
         self.items = []
 
     def rect(self, x, y, w, h, fill="none", stroke=None, rx=4, dash=None, text=None, fs=FS, weight=400,
-             color=None, vtext=False, id=None, sw=1, z=0, shape="rect"):
+             color=None, vtext=False, id=None, sw=1, z=0, shape="rect", shadow=False, align="center"):
         self.items.append({"t": "rect", "x": x, "y": y, "w": w, "h": h, "fill": fill, "stroke": stroke, "rx": rx,
                            "dash": dash, "text": text, "fs": fs, "weight": weight, "color": color, "vtext": vtext,
-                           "id": id, "sw": sw, "z": z, "shape": shape})
+                           "id": id, "sw": sw, "z": z, "shape": shape, "shadow": shadow, "align": align})
 
     def text(self, x, y, w, h, s, fs=FS, weight=400, color=None, align="center", mono=False, mask=None, z=2):
         self.items.append({"t": "text", "x": x, "y": y, "w": w, "h": h, "s": s, "fs": fs, "weight": weight,
@@ -1593,11 +1635,12 @@ def scene_svg(scene, W, H, t, title, desc, slug):
       f'role="img" xml:lang="{esc(t.get("language", "zh-CN"))}" aria-labelledby="{slug}-title {slug}-desc" font-family="{FONT}">')
     A(f'<title id="{slug}-title">{esc(title)}</title><desc id="{slug}-desc">{esc(desc)}</desc>')
     A('<defs>')
+    A(f'<filter id="{slug}-sh" x="-6%" y="-10%" width="112%" height="132%">'
+      f'<feDropShadow dx="0" dy="1.5" stdDeviation="1.8" flood-color="#0F172A" flood-opacity="0.06"/></filter>')
     cols = sorted({i["color"] for i in scene.items if i["t"] == "conn"})
     for k, col in enumerate(cols):
-        A(f'<marker id="{slug}-mk{k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
-          f'orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9" fill="none" stroke="{col}" stroke-width="1.6" '
-          f'stroke-linejoin="round"/></marker>')
+        A(f'<marker id="{slug}-mk{k}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" '
+          f'orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 L2.8,5 Z" fill="{col}"/></marker>')
     A('</defs>')
     A(f'<rect width="{W}" height="{H}" fill="{t["paper"]}"/>')
     order = sorted(range(len(scene.items)), key=lambda i: (scene.items[i]["z"], i))
@@ -1607,19 +1650,24 @@ def scene_svg(scene, W, H, t, title, desc, slug):
             sa = f' stroke="{it["stroke"]}" stroke-width="{it["sw"]}"' if it["stroke"] else ""
             if it["dash"]:
                 sa += f' stroke-dasharray="{it["dash"]}"'
+            sh = f' filter="url(#{slug}-sh)"' if it.get("shadow") else ""
+            role = ' data-ct="titlebar"' if it.get("id") == "titlebar" else ""
             if it.get("shape") == "diamond":
                 x, y, w, h = it["x"], it["y"], it["w"], it["h"]
                 A(f'<polygon points="{x + w / 2:.1f},{y:.1f} {x + w:.1f},{y + h / 2:.1f} {x + w / 2:.1f},{y + h:.1f} '
-                  f'{x:.1f},{y + h / 2:.1f}" fill="{it["fill"]}"{sa}/>')
+                  f'{x:.1f},{y + h / 2:.1f}" fill="{it["fill"]}"{sa}{sh}/>')
             else:
                 A(f'<rect x="{it["x"]:.1f}" y="{it["y"]:.1f}" width="{it["w"]:.1f}" height="{it["h"]:.1f}" '
-                  f'rx="{it["rx"]}" fill="{it["fill"]}"{sa}/>')
+                  f'rx="{it["rx"]}" fill="{it["fill"]}"{sa}{sh}{role}/>')
             if it["text"]:
                 lines = _vlines(it["text"]) if it["vtext"] else str(it["text"]).split("\n")
                 lh = it["fs"] + (6 if it["vtext"] else 4)
                 y0 = it["y"] + it["h"] / 2 - (len(lines) - 1) * lh / 2 + it["fs"] * 0.36
+                al = it.get("align", "center")
+                anchor = {"center": "middle", "left": "start", "right": "end"}[al]
+                tx = {"center": it["x"] + it["w"] / 2, "left": it["x"] + 2, "right": it["x"] + it["w"] - 2}[al]
                 for k, ln in enumerate(lines):
-                    A(f'<text x="{it["x"] + it["w"] / 2:.1f}" y="{y0 + k * lh:.1f}" text-anchor="middle" '
+                    A(f'<text x="{tx:.1f}" y="{y0 + k * lh:.1f}" text-anchor="{anchor}" '
                       f'fill="{it["color"] or t["ink"]}" font-size="{it["fs"]}" font-weight="{it["weight"]}">{esc(ln)}</text>')
         elif it["t"] == "text":
             if it["mask"]:
@@ -1649,7 +1697,7 @@ def scene_svg(scene, W, H, t, title, desc, slug):
                 (x0, y0), (x1, y1) = pts[k], pts[k + 1]
                 lw = up4(text_w(it["label"]) + 8)
                 lx, ly = ((x0 + x1) / 2 - lw / 2, y0 - LABEL_GAP - 16) if abs(y0 - y1) < 0.5 else (x0 + LABEL_GAP, (y0 + y1) / 2 - 8)
-                A(f'<rect x="{lx:.1f}" y="{ly:.1f}" width="{lw}" height="16" fill="{t["paper"]}"/>')
+                A(f'<rect x="{lx:.1f}" y="{ly:.1f}" width="{lw}" height="16" rx="4" fill="{t["paper"]}"/>')
                 A(f'<text x="{lx + lw / 2:.1f}" y="{ly + 12:.1f}" text-anchor="middle" fill="{it.get("label_color") or it["color"]}" '
                   f'font-size="{FS}" font-weight="500">{esc(it["label"])}</text>')
         elif it["t"] == "poly":
@@ -1756,9 +1804,10 @@ def _theme_from(spec, theme, brand, titlebar):
 
 def _titlebar(S, t, W, title):
     edge = t.get("titleedge", t["titlebar"])
+    plain = t.get("titlebar_mode", "plain") == "plain"
     S.rect(BODY_PAD + 0.5, 0.5, W - 2 * BODY_PAD - 1, TOP_TITLE - 1, fill=t["titlebar"],
-           stroke=edge if edge != t["titlebar"] else None, rx=0, text=title, fs=16, weight=600,
-           color=t["titletext"], id="titlebar")
+           stroke=edge if edge != t["titlebar"] else None, rx=0, text=title, fs=18 if plain else 16, weight=600,
+           color=t["titletext"], id="titlebar", align="left" if plain else "center")
 
 
 def _legend_row(S, t, items, x0, y, W):
@@ -1771,7 +1820,7 @@ def _legend_row(S, t, items, x0, y, W):
         if x + need > W - BODY_PAD and x > x0 + 48:
             x, line = x0 + 48, line + 1
         yy = y + line * 32
-        sw = {} if kind.startswith("tag:") else {"core": (t["accent_tint"], t["accent"]), "sys": (t["sys_int"], None), "ext": (t["sys_ext"], None),
+        sw = {} if kind.startswith("tag:") else {"core": (t["accent_tint"], t["accent"]), "sys": (t["sys_int"], t["sys_ext_stroke"] if t.get("sys_unified") else t["sys_int_stroke"]), "ext": (t["sys_ext"], t["sys_ext_stroke"]),
               "ai": (t["ai_fill"], t["ai_stroke"]), "more": (t["paper"], t["frame"]), "chip": (t["node"], None),
               "panel": (t["paper"], t["rule"]), "pk": (t["paper"], t["rule"])}.get(kind)
         if kind.startswith("tag:"):
@@ -1795,12 +1844,12 @@ def _legend_row(S, t, items, x0, y, W):
 
 
 # ================================================================ 分层架构图 (layout: layers)
-RAIL_W = 40          # cross-cutting rail (安全保障 / 法规) width
-LBL_W = 72           # layer name column
-LPAD = 12            # inner padding of a layer band / panel
-GAP = 12             # gap between blocks
-ITEM_H, ITEM_GAP = 32, 8
-TAB_H = 32
+RAIL_W = 32          # cross-cutting rail (安全保障 / 法规) width
+LAYER_HEAD = 28      # integrated top-left layer title header inside each unified layer band
+LPAD = 8             # inner padding of a layer band / panel
+GAP = 8              # gap between blocks
+ITEM_H, ITEM_GAP = 30, 6
+TAB_H = 30
 STEP_W = 40          # capability-chain step chip (2 字一行)
 STEP_GAP = 16
 STAGE_GAP = 32
@@ -1837,7 +1886,7 @@ class LayersDiagram:
             out.append(it)
         return out
 
-    def _chip(self, x, y, w, h, it, base="chip", vtext=False):
+    def _chip(self, x, y, w, h, it, base="chip", vtext=False, pal=None):
         t = self.t
         label = it["label"]
         kind = it.get("kind") or base
@@ -1846,44 +1895,49 @@ class LayersDiagram:
         if it.get("core"):
             kind = "core"
             self.cores.append(label)
+        p_chip = pal["chip"] if pal else t["node"]
+        p_stroke = pal["border"] if pal else t["frame"]
         style = {
-            "chip": (t["node"], None, t["node_text"], 400, None),
-            "onzone": (t["paper"], None, t["node_text"], 400, None),
-            "white": (t["paper"], t["rule"], t["node_text"], 400, None),
-            "internal": (t["sys_int"], None, t["sys_int_text"], 500, None),
-            "external": (t["sys_ext"], None, t["sys_ext_text"], 500, None),
-            "core": (t["accent_tint"], t["accent"], t["node_text"], 600, None),
-            "ai": (t["paper"], t["ai_stroke"], t["node_text"], 400, None),
-            "more": (t["paper"], t["frame"], t["soft"], 400, "4,3"),
+            "chip": (p_chip, p_stroke, t["node_text"], 400, None, False),
+            "onzone": (t["paper"], p_stroke, t["node_text"], 400, None, True),
+            "white": ("#F7F9FC", t["frame"], t["node_text"], 400, None, False),
+            "internal": (t["sys_int"], t["sys_ext_stroke"] if t.get("sys_unified") else t["sys_int_stroke"], t["sys_int_text"], 600, None, True),
+            "external": (t["sys_ext"], t["sys_ext_stroke"], t["sys_ext_text"], 500, None, True),
+            "core": (t["accent_tint"], t["accent"], t["node_text"], 600, None, True),
+            "ai": (t["paper"], t["ai_stroke"], t["node_text"], 400, None, True),
+            "more": (t["paper"], t["frame"], t["soft"], 400, "4,3", False),
         }[kind]
         self.used.add({"internal": "sys", "external": "ext", "core": "core", "more": "more"}.get(kind, "x"))
-        fill, stroke, color, weight, dash = style
-        self.S.rect(x, y, w, h, fill=fill, stroke=stroke, rx=8 if kind in ("internal", "external") else 4,
+        fill, stroke, color, weight, dash, shadow = style
+        self.S.rect(x, y, w, h, fill=fill, stroke=stroke, rx=8 if kind in ("internal", "external") else 6,
                     dash=dash, text=label, fs=FS, weight=weight, color=color, vtext=vtext, z=2,
-                    id=it.get("id"))
+                    id=it.get("id"), shadow=shadow)
         if not vtext and label not in MORE and text_w(label) + 16 > w:
             self._f("T1", f"条目 '{label}' 放不下（宽 {w:.0f}px）：精简措辞，或减少该块的 cols / 加大 w（不缩字号）")
         if vtext and len(_vlines(label)) * (FS + 6) + 12 > h:
             self._f("V1", f"竖排条目 '{label}' 放不下（高 {h:.0f}px）：精简措辞或减少条目")
 
-    def _panel(self, x, y, w, h, title=None, kind=None, core=False, pid=None, title_h=36):
+    def _panel(self, x, y, w, h, title=None, kind=None, core=False, pid=None, title_h=36, pal=None):
         t = self.t
+        sw = 1
+        title_col = pal["title"] if pal else t["header"]
         if kind == "ai":
-            fill, stroke = mix(t["ai_fill"], "#FFFFFF", 0.5), t["ai_stroke"]
+            fill, stroke = mix(t["ai_fill"], "#FFFFFF", 0.45), t["ai_stroke"]
+            title_col = "#613D12"
             self.used.add("ai")
             pre = t.get("special_prefix")
             if pre and title and not str(title).startswith(pre):
                 self._f("R5", f"{t['special_label']}区块标题 '{title}' 必须以 '{pre}' 开头")
         elif core:
-            fill, stroke = t["accent_zone"], t["accent"]
+            fill, stroke, sw = t["accent_zone"], t["accent"], 1.5
+            title_col = t["accent"]
             self.cores.append(title or pid)
             self.used.add("core")
         else:
-            fill, stroke = t["paper"], t["rule"]
-        self.S.rect(x, y, w, h, fill=fill, stroke=stroke, rx=8, z=1, id=pid)
+            fill, stroke = t["paper"], pal["border"] if pal else t["frame"]
+        self.S.rect(x, y, w, h, fill=fill, stroke=stroke, sw=sw, rx=8, z=1, id=pid, shadow=True)
         if title:
-            self.S.text(x + 8, y + 8, w - 16, title_h - 12, title, 14, 600,
-                        t["accent"] if core else t["header"], "center")
+            self.S.text(x + 8, y + 8, w - 16, title_h - 12, title, 14, 600, title_col, "center")
         if pid:
             self.rects[pid] = (x, y, w, h)
 
@@ -1895,7 +1949,7 @@ class LayersDiagram:
             raise SpecError("layout: layers 需要 layers 列表（自上而下：展示层 → 设施层）")
         if len(layers) > MAX_LAYERS:
             self._f("D2", f"分层数 {len(layers)} 超过 {MAX_LAYERS}：合并相近层，或拆成总图 + 分层子图")
-        W = int(sp.get("width", 1600))
+        W = int(sp.get("width", 1160))
         rails = sp.get("rails") or {}
         side = sp.get("side") or []
         links = sp.get("links") or []
@@ -1903,15 +1957,11 @@ class LayersDiagram:
         for rail in rails.values():
             rail_labels += rail if isinstance(rail, list) else (rail.get("items") or [rail.get("label", "")])
         self.rail_w = max([RAIL_W] + [up4(text_w(word) + 16) for label in rail_labels for word in _vlines(label)])
-        self.label_w = max([LBL_W] + [up4(text_w(layer.get("label", layer["id"]), 14) + 24) for layer in layers]) if sp.get("language") == "en" else LBL_W
-
-        # horizontal tracks: [left rail] [layer names] [main] [side columns…] [right rail]
+        # horizontal tracks: [left rail] [main unified layers] [side columns…] [right rail]
         x = BODY_PAD
         if rails.get("left"):
             self.rail_l = x
             x += self.rail_w + GAP
-        self.x_lbl = x
-        x += self.label_w + GAP
         x_main = x
         xr = W - BODY_PAD
         if rails.get("right"):
@@ -1940,19 +1990,18 @@ class LayersDiagram:
         for i in range(len(side) - 1, -1, -1):
             w = int(side[i].get("w", 112))
             side_x.insert(0, (xr - w, w))
-            xr -= w + (56 if (i, i + 1) in linked else 16)
+            xr -= w + (44 if (i, i + 1) in linked else 8)
         main_w = xr - x_main
         if main_w < 480:
             raise SpecError(f"主体宽度只剩 {main_w}px：加大 width 或收窄 side 列")
 
-        # vertical: layers stacked under the title bar
+        # vertical: unified layers stacked under the title bar (title integrated inside each layer frame)
         y = TOP_TITLE + 16
         self.layer_y = {}
-        for L in layers:
-            h = self._layer(L, x_main, y, main_w)
+        for idx, L in enumerate(layers):
+            pal = PASTELS[idx % len(PASTELS)]
+            h = self._layer(L, x_main, y, main_w, pal)
             self.layer_y[L["id"]] = (y, h)
-            S.rect(self.x_lbl, y, self.label_w, h, fill=t["node"], rx=8, text=L.get("label", L["id"]), fs=14, weight=600,
-                   color=t["header"], vtext=h < 64 and False, z=0)
             y += h + GAP
         y_top, y_bot = TOP_TITLE + 16, y - GAP
 
@@ -1983,8 +2032,8 @@ class LayersDiagram:
         if len(self.cores) > self.core_limit:
             self._f("F1", f"核心底色用了 {len(self.cores)} 处（{'、'.join(map(str, self.cores))}），上限 {self.core_limit}")
 
-    def _layer(self, L, x, y, w):
-        """Lay one band; returns its height. Blocks share the width by weight `w`."""
+    def _layer(self, L, x, y, w, pal):
+        """Lay one unified band wrapping its top-left layer title and all inner blocks."""
         t, S = self.t, self.S
         blocks = L.get("blocks") or []
         if not blocks:
@@ -1995,12 +2044,13 @@ class LayersDiagram:
         widths = [avail * float(b.get("w", 1)) / tot for b in blocks]
         plans = [self._plan_block(b, bw) for b, bw in zip(blocks, widths)]
         h_in = max(p["h"] for p in plans)
-        H = h_in + 2 * LPAD
-        S.rect(x, y, w, H, fill="#ECEEF2", rx=8, z=0, id=f"layer_{L['id']}")
+        H = LAYER_HEAD + h_in + LPAD
+        S.rect(x, y, w, H, fill=pal["band"], stroke=pal["border"], rx=10, z=0, id=f"layer_{L['id']}")
+        S.text(x + LPAD + 2, y + 6, w - 2 * LPAD, 20, L.get("label", L["id"]), 14, 600, pal["title"], "left", z=1)
         self.rects[L["id"]] = (x, y, w, H)
         bx = x + LPAD
         for b, bw, p in zip(blocks, widths, plans):
-            self._draw_block(b, bx, y + LPAD, bw, h_in, p)
+            self._draw_block(b, bx, y + LAYER_HEAD, bw, h_in, p, pal)
             bx += bw + GAP
         return H
 
@@ -2021,30 +2071,31 @@ class LayersDiagram:
         return {"h": head + rows * ITEM_H + (rows - 1) * ITEM_GAP + LPAD, "head": head, "cols": cols, "rows": rows,
                 "items": items}
 
-    def _draw_block(self, b, x, y, w, h, p):
+    def _draw_block(self, b, x, y, w, h, p, pal):
         t, S = self.t, self.S
         bid = b.get("id")
         py = y
         if b.get("tab"):
             core = bool(b.get("core"))
-            S.rect(x, y, w, TAB_H, fill=t["accent_tint"] if core else t["hub"], stroke=t["accent"] if core else None,
-                   rx=6, text=b["tab"], fs=14, weight=600, color=t["accent"] if core else t["header"], z=1)
+            S.rect(x, y, w, TAB_H, fill=t["accent_tint"] if core else pal["label"],
+                   stroke=t["accent"] if core else pal["border"], sw=1.5 if core else 1,
+                   rx=6, text=b["tab"], fs=14, weight=600, color=t["accent"] if core else pal["title"], z=1, shadow=core)
             py = y + TAB_H + 8
-        self._panel(x, py, w, y + h - py, b.get("title"), b.get("kind"), bool(b.get("core")), bid)
+        self._panel(x, py, w, y + h - py, b.get("title"), b.get("kind"), bool(b.get("core")), bid, pal=pal)
         if bid:
             self.rects[bid] = (x, y, w, h)
         top = y + p["head"]
         if b.get("stages"):
-            self._chain(b, x + LPAD, top, w - 2 * LPAD, p["chip_h"])
+            self._chain(b, x + LPAD, top, w - 2 * LPAD, p["chip_h"], pal)
             return
         cols = p["cols"]
         iw = (w - 2 * LPAD - (cols - 1) * ITEM_GAP) / cols
         base = "ai" if b.get("kind") == "ai" else ("onzone" if b.get("core") else "chip")
         for k, it in enumerate(p["items"]):
             r, c = divmod(k, cols)
-            self._chip(x + LPAD + c * (iw + ITEM_GAP), top + r * (ITEM_H + ITEM_GAP), iw, ITEM_H, it, base)
+            self._chip(x + LPAD + c * (iw + ITEM_GAP), top + r * (ITEM_H + ITEM_GAP), iw, ITEM_H, it, base, pal=pal)
 
-    def _chain(self, b, x, y, w, chip_h):
+    def _chain(self, b, x, y, w, chip_h, pal):
         """Capability chain: stages (sub-panels) of narrow step chips, ▶ between stages."""
         t, S = self.t, self.S
         stages = b["stages"]
@@ -2068,24 +2119,24 @@ class LayersDiagram:
             if core:
                 self.cores.append(st.get("title"))
                 self.used.add("core")
-            S.rect(sx, y, sw, chip_h + 40 + LPAD, fill=t["accent_zone"] if core else "#ECEEF2",
-                   stroke=t["accent"] if core else None, rx=8, z=1, id=st.get("id"))
-            S.text(sx, y + 6, sw, 24, st.get("title", ""), 14, 600, t["accent"] if core else t["header"])
+            S.rect(sx, y, sw, chip_h + 40 + LPAD, fill=t["accent_zone"] if core else pal["band"],
+                   stroke=t["accent"] if core else pal["border"], sw=1.5 if core else 1, rx=8, z=1, id=st.get("id"))
+            S.text(sx, y + 6, sw, 24, st.get("title", ""), 14, 600, t["accent"] if core else pal["title"])
             steps = self._items(st.get("steps"))
             n = len(steps)
             gap = (sw - 2 * LPAD - n * step_w) / max(1, n - 1) if n > 1 else 0
             cx = sx + (sw - step_w) / 2 if n == 1 else sx + LPAD
             for k, s_ in enumerate(steps):
                 lab = s_["label"]
-                S.rect(cx, y + 36, step_w, chip_h, fill=t["paper"], stroke=t["rule"], rx=4,
-                       text="\n".join(_chunks(lab, wrap)), fs=FS, color=t["node_text"], z=2)
+                S.rect(cx, y + 36, step_w, chip_h, fill=t["paper"], stroke=pal["border"], rx=6,
+                       text="\n".join(_chunks(lab, wrap)), fs=FS, color=t["node_text"], z=2, shadow=True)
                 if k < n - 1:   # small chevron between steps
                     mx, my = cx + step_w + gap / 2, y + 36 + chip_h / 2
                     S.conn([(mx - 4, my - 4), (mx, my), (mx - 4, my + 4)], t["frame"], 1.2, end=False, z=2, glyph="›")
                 cx += step_w + gap
             if i < len(stages) - 1:  # stage arrow
                 ax, ay = sx + sw + STAGE_GAP / 2, y + 36 + chip_h / 2
-                S.poly([(ax - 6, ay - 8), (ax + 6, ay), (ax - 6, ay + 8)], t["ink"])
+                S.poly([(ax - 6, ay - 7), (ax + 6, ay), (ax - 6, ay + 7)], pal["title"])
             sx += sw + STAGE_GAP
 
     def _side(self, c, x, w, y0, y1):
@@ -2120,11 +2171,13 @@ class LayersDiagram:
             its = self._items(s_.get("items"))
             sid = s_.get("id")
             kind = s_.get("kind")
+            side_pal = PASTELS[5]
             if not its:   # a single labelled box (e.g. 第三方 AI 能力)
-                self._panel(x, sy, w, sh, None, kind, bool(s_.get("core")), sid)
-                S.text(x, sy, w, sh, "\n".join(_wrap_w(s_.get("title", ""), w - 20, 14)), 14, 600, t["header"])
+                self._panel(x, sy, w, sh, None, kind, bool(s_.get("core")), sid, pal=side_pal)
+                S.text(x, sy, w, sh, "\n".join(_wrap_w(s_.get("title", ""), w - 16, 14)), 14, 600,
+                       "#613D12" if kind == "ai" else side_pal["title"])
                 continue
-            self._panel(x, sy, w, sh, s_.get("title"), kind, bool(s_.get("core")), sid)
+            self._panel(x, sy, w, sh, s_.get("title"), kind, bool(s_.get("core")), sid, pal=side_pal)
             base = {"internal": "internal", "external": "external"}.get(s_.get("owner"), "white")
             if s_.get("vertical"):
                 n = len(its)
@@ -2143,20 +2196,21 @@ class LayersDiagram:
                     self._f("V1", f"side 区块 '{s_.get('title')}' 条目放不下：减少条目或调整 span")
 
     def _rail(self, r, x, y0, y1):
-        """Cross-cutting rail: one segment per concern, vertical text (diagram-design: vertical strip)."""
+        """Cross-cutting rail: one unified full-height strip with vertically centered text."""
         t, S = self.t, self.S
         items = r if isinstance(r, list) else (r.get("items") or [p.strip() for p in str(r.get("label", "")).split("/")])
         items = [i for i in items if i]
-        need = [len(_vlines(i)) * (FS + 6) + 24 for i in items]
-        free = (y1 - y0) - sum(need) - 4 * (len(items) - 1)
-        if free < 0:
-            self._f("V1", f"侧栏 '{' / '.join(items)}' 竖排放不下（差 {-free:.0f}px）：精简措辞或减少条目")
-        yy = y0
-        for i, (it, nd) in enumerate(zip(items, need)):
-            h = nd + max(0, free) / len(items)
-            S.rect(x, yy, self.rail_w, h, fill=t["node"] if i % 2 == 0 else "#ECEEF2", rx=8, text=it, fs=FS, weight=500,
-                   color=t["muted"], vtext=True, z=0)
-            yy += h + 4
+        chunks = [_vlines(it) for it in items]
+        lines = []
+        for i, ch in enumerate(chunks):
+            if i > 0:
+                lines.append("·")
+            lines.extend(ch)
+        need = len(lines) * (FS + 4) + 24
+        if need > (y1 - y0):
+            self._f("V1", f"侧栏 '{' / '.join(items)}' 竖排放不下（差 {need - (y1 - y0):.0f}px）：精简措辞或减少条目")
+        S.rect(x, y0, self.rail_w, y1 - y0, fill="#F1F4F9", stroke="#C5CEDB", rx=10,
+               text="\n".join(lines), fs=FS, weight=500, color="#334155", vtext=False, z=0)
 
     def _link(self, l_):
         t, S = self.t, self.S
@@ -4149,18 +4203,18 @@ def _m_setup():
     M("F1", "核心底色超过 3 处", "1-arch", lambda s: [n.update(core=True) for n in s["nodes"][:4]])
     M("E3", "meta 连线不带标签", "1-arch", lambda s: s["edges"].append({"from": s["nodes"][0]["label"], "to": s["nodes"][1]["label"], "kind": "meta", "route": "tt", "offset": 40}))
     M("L1", "连线标签超过 8 字", "1-arch", lambda s: s["edges"][0].update(label="这是一个非常长的连线标签"))
-    M("B1", "连线指向无框分组", "1-arch", lambda s: s["edges"].append({"from": s["nodes"][0]["label"], "to": "plan_d", "kind": "data"}))
-    M("R3", "系统节点放进分组", "1-arch", lambda s: s["groups"][0]["items"].append({"label": "预算系统X", "kind": "system", "owner": "internal"}))
+    M("B1", "连线指向无框分组", "1-arch", lambda s: s["edges"].append({"from": s["nodes"][0]["label"], "to": "merch_d", "kind": "data"}))
+    M("R3", "系统节点放进分组", "1-arch", lambda s: s["groups"][0]["items"].append({"label": "仓储系统X", "kind": "system", "owner": "internal"}))
     M("R6", "路径行往回走", "3-paths", lambda s: s["paths"]["rows"][0]["steps"].append(dict(s["paths"]["rows"][0]["steps"][0], label="回到起点", id="back")))
-    M("G2", "连线穿过别的节点", "1-arch", lambda s: s["edges"].append({"from": "采购需求", "to": "合同签订", "kind": "data", "route": "h"}))
-    M("G3", "两条连线叠在一起", "1-arch", lambda s: s["edges"].append({"from": "合同签订", "to": "CA 签章", "kind": "data", "route": "h"}))
+    M("G2", "连线穿过别的节点", "1-arch", lambda s: s["edges"].append({"from": "商品发布", "to": "发货签收", "kind": "data", "route": "h"}))
+    M("G3", "两条连线叠在一起", "1-arch", lambda s: s["edges"].append({"from": "发货签收", "to": "物流服务", "kind": "data", "route": "h"}))
     M("G5", "左右相接的两个节点高低差过半行，只能折两次", "bid-dfd", lambda s: _by_label(s["nodes"], "评分表").update(row=5.95))
     M("G6", "右侧回线 offset 太大，伸出画布", "4-swim", lambda s: s["edges"].append({"from": "支付货款", "to": "签订合同", "kind": "return", "route": "rr", "offset": 400}))
     M("G7", "判断菱形比一条泳道还宽", "4-swim", lambda s: s["nodes"][5].update(label="结果有效且无质疑？"))
-    M("G4", "两个有框分组交叠", "1-arch", lambda s: next(x for x in s["groups"] if x["id"] == "source_d").update(frame=True, row=3.6, lane=1.0))
-    M("L2", "连线标签压住节点", "1-arch", lambda s: s["edges"].append({"from": "采购需求", "to": "采购寻源", "kind": "data", "route": "v", "label": "标签"}))
-    M("L3", "两个连线标签互相重叠", "1-arch", lambda s: s["edges"].append({"from": "财务系统", "to": "结算支付", "kind": "data", "route": "h", "label": "标签"}))
-    M("R1", "跨组主流程挂在非主线条目上", "1-arch", lambda s: (next(x for x in s["groups"] if x["id"] == "methods").update(type="process", items=[{"label": "公开招标", "main": True}, "询比采购", "竞争谈判", "单一来源"]), s["edges"].append({"from": "采购需求", "to": "询比采购", "kind": "flow"})))
+    M("G4", "两个有框分组交叠", "1-arch", lambda s: next(x for x in s["groups"] if x["id"] == "order_d").update(frame=True, row=3.6, lane=1.0))
+    M("L2", "连线标签压住节点", "1-arch", lambda s: s["edges"].append({"from": "商品发布", "to": "订单创建", "kind": "data", "route": "v", "label": "标签"}))
+    M("L3", "两个连线标签互相重叠", "1-arch", lambda s: s["edges"].append({"from": "支付清分", "to": "对账结算", "kind": "data", "route": "h", "label": "标签"}))
+    M("R1", "跨组主流程挂在非主线条目上", "1-arch", lambda s: (next(x for x in s["groups"] if x["id"] == "pay_ways").update(type="process", items=[{"label": "立即购买", "main": True}, "购物车", "拼团购", "预售单"]), s["edges"].append({"from": "商品发布", "to": "购物车", "kind": "flow"})))
     M("A1", "上下相连的两节点贴得太近", "2-flow", lambda s: s["paths"]["rows"][0]["steps"][-1].update(drow=0.7))
     M("D1", "单阶段节点过多", "1-arch", lambda s: s["groups"][0]["items"].extend(f"条目{k}" for k in range(26)))
     # profiles
@@ -4178,8 +4232,8 @@ def _m_setup():
     # layers / er / org
     M("R5", "重点能力标签不符前缀", "biz-platform", lambda s: (s.update(special={"label": "AI 能力", "prefix": "AI"}), s["layers"][3]["blocks"][1].update(title="智能平台")))
     M("D2", "分层超过 6 层", "biz-platform", lambda s: s["layers"].extend(dict(_copy.deepcopy(l), id=l["id"] + "2") for l in s["layers"][:2]))
-    M("V1", "贯穿栏放不下", "biz-platform", lambda s: s["rails"].update(left=[f"关注点{k}的很长很长的说明文字" for k in range(9)]))
-    M("W1", "能力链太宽", "biz-platform", lambda s: s["layers"][2]["blocks"][0]["stages"].extend(_copy.deepcopy(s["layers"][2]["blocks"][0]["stages"]) * 2))
+    M("V1", "贯穿栏放不下", "biz-platform", lambda s: s.setdefault("rails", {}).update(left=[f"关注点{k}的很长很长的说明文字" for k in range(9)]))
+    M("W1", "能力链太宽", "biz-platform", lambda s: s["layers"][2]["blocks"].__setitem__(0, {"title": "业务中台", "stages": [{"title": f"阶段{k}", "steps": ["步骤甲", "步骤乙", "步骤丙"]} for k in range(8)]}))
     M("K1", "集成连线两端不相对", "biz-platform", lambda s: s["links"].append({"from": "ui", "to": "tech", "kind": "bidir", "label": "集成"}))
     M("F2", "实体字段超过 8 个", "procurement-er", lambda s: s["entities"][0]["fields"].extend([f"字段{k}" for k in range(9)]))
     M("C1", "关系缺基数", "procurement-er", lambda s: s["relations"][0].update(card=["1"]))

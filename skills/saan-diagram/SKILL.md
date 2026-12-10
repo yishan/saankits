@@ -3,7 +3,7 @@ name: "saan-diagram"
 description: "Create consistent business diagrams from descriptions, requirements, or whiteboard screenshots. Use for business architecture, process flows, role handoffs, data relationships, and milestones in English or Chinese. Render HTML/SVG/PNG; publish to a Feishu/Lark whiteboard when requested. Not for sequence diagrams, state machines, physical database schemas, or task-level Gantt charts. Triggers on: business diagram, architecture diagram, process flow, flowchart, swimlane, role handoff, data flow diagram, entity relationship, org chart, fishbone, quadrant, milestone timeline, whiteboard screenshot, Feishu or Lark whiteboard, 画个图, 业务架构图, 系统架构图, 流程图, 泳道图, 数据流图, 实体关系图, 组织架构图, 鱼骨图, 四象限, 里程碑图, 飞书画板."
 metadata:
   author: "Yishan"
-  version: "1.5.2"
+  version: "1.6.0"
 ---
 
 # Saan Diagram
@@ -80,13 +80,14 @@ For an English starting point, copy a matching file from `assets/en/`, such as `
 
 ## Visual constraints
 
-- Business nodes are neutral gray. Internal systems use the brand color; external systems use a lighter tint. Use no more than three core highlights by default; `core_limit` raises the limit when the user asks. Pale orange highlights one capability category, named by `special: {label: ...}` with `kind: special`.
+- Layers, stage/swimlane headers, and neutral zones default to a low-saturation multi-hue pastel palette (with matching thin borders and dark titles). Ordinary business nodes are elevated white cards with subtle borders and shadows; mainline `hub` nodes use cool slate. Internal and external systems both use light brand-tinted fills with dark text (distinguished by tint depth and border weight). Use no more than three core highlights by default; `core_limit` raises the limit when the user asks. Pale orange highlights one capability category, named by `special: {label: ...}` with `kind: special`.
+- Layered architectures (`layout: layers`) wrap each layer's top-left title and blocks inside one unified pastel container, and omit cross-cutting side `rails` by default unless explicitly requested.
 - Never shrink text to force a fit. Node labels have a 10-unit width budget; ordinary edge labels have 8 units. A CJK character counts as 1 unit and a typical Latin character as 0.5. These are width budgets, not English word limits. Keep English words intact; abbreviate only when meaning remains clear. Use the layout's measured fit checks and inspect the result.
 - Connectors are orthogonal, do not cross nodes or share overlapping strokes, and retain a visible segment before the arrowhead.
 - Align connected elements: put vertically connected nodes in the same `lane` and horizontally connected nodes in the same `row`, so an edge bends at most once. The renderer nudges slightly-off neighbors into line; auto-routed edges that still bend twice fail lint (G5).
 - Keep shapes distinguishable from their background and ensure all page text has a contrast ratio > 4.51 (W3C WCAG AA 4.5:1) against its background: `CT1` / `CT2` check contrast on every diagram. Put white items on tinted zones instead of stacking similar grays.
 - For overview flows: no internal role lanes by default, business actions as nodes, forward path only, borderless tinted zones (`kind: zone`), solid gray connectors (`connector_style: solid`). Approval and audit flows must keep decisions and returns.
-- The default title bar is borderless (`titlebar: plain`) and does not consume a core highlight.
+- The default title bar is borderless and left-aligned (`titlebar: plain`, 18px) and does not consume a core highlight.
 - Correct problematic routing or colors in source diagrams and identify substantive corrections in the delivery notes.
 
 Read `--guide style` for detailed visual rules and `--guide lint` for rule-specific fixes.

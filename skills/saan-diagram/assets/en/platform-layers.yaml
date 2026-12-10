@@ -3,10 +3,7 @@ language: en
 layout: layers
 title: Service delivery platform
 desc: Business services, delivery capabilities, and infrastructure share common security and policy controls.
-width: 1600
-rails:
-  left: [Security, Operations]
-  right: [Policies, Standards]
+width: 1200
 layers:
   - id: channels
     label: Channels

@@ -1,33 +1,33 @@
-# 示例 1 · 架构视图：采购平台功能架构
-title: 采购平台功能架构
-desc: 采购平台按需求计划、寻源采购、合同履约、结算评价四个阶段组织功能模块，并与预算、专家库、CA 签章、财务系统集成。
+# 示例 1 · 架构视图：在线零售平台功能架构（虚构，仅示范写法）
+title: 在线零售平台功能架构
+desc: 在线零售平台按商品上架、选购下单、履约配送、售后结算四个阶段组织功能模块，并与仓储、会员、物流、支付清分系统集成。
 columns:
-  - {id: plan,     label: 需求计划, lanes: 2}
-  - {id: source,   label: 寻源采购, lanes: 3}
-  - {id: contract, label: 合同履约, lanes: 3}
-  - {id: settle,   label: 结算评价, lanes: 3}
+  - {id: merch,   label: 商品上架, lanes: 2}
+  - {id: order,   label: 选购下单, lanes: 3}
+  - {id: fulfill, label: 履约配送, lanes: 3}
+  - {id: after,   label: 售后结算, lanes: 3}
 nodes:
-  - {label: 采购需求, kind: hub, col: plan, lane: 0.5, row: 0.6}
-  - {label: 采购寻源, kind: hub, col: source, lane: 1, row: 0.6, core: true}
-  - {label: 合同签订, kind: hub, col: contract, lane: 0.3, row: 0.6}
-  - {label: 结算支付, kind: hub, col: settle, lane: 0.3, row: 0.6}
-  - {label: 预算系统, kind: system, owner: internal, col: plan, lane: 0.5, row: 6}
-  - {label: 专家库, kind: system, owner: internal, col: source, lane: 0.5, row: 6}
-  - {label: CA 签章, kind: system, owner: external, col: contract, lane: 1.8, row: 3}
-  - {label: 财务系统, kind: system, owner: internal, col: settle, lane: 1.8, row: 3}
+  - {label: 商品发布, kind: hub, col: merch, lane: 0.5, row: 0.6}
+  - {label: 订单创建, kind: hub, col: order, lane: 1, row: 0.6, core: true}
+  - {label: 发货签收, kind: hub, col: fulfill, lane: 0.3, row: 0.6}
+  - {label: 对账结算, kind: hub, col: after, lane: 0.3, row: 0.6}
+  - {label: 仓储系统, kind: system, owner: internal, col: merch, lane: 0.5, row: 6}
+  - {label: 会员系统, kind: system, owner: internal, col: order, lane: 0.5, row: 6}
+  - {label: 物流服务, kind: system, owner: external, col: fulfill, lane: 1.8, row: 3}
+  - {label: 支付清分, kind: system, owner: internal, col: after, lane: 1.8, row: 3}
 groups:
-  - {id: plan_d, col: plan, lane: 0.5, row: 2, items: [需求填报, 计划汇总, 预算校验]}
-  - {id: methods, frame: true, col: source, lane: 0.5, row: 2, grid: 2, items: [公开招标, 询比采购, 竞争谈判, 单一来源]}
-  - {id: source_d, col: source, lane: 0.5, row: 4.4, grid: 2, items: [专家抽取, 在线评标]}
-  - {id: contract_d, col: contract, lane: 0.3, row: 2, items: [合同起草, 电子签章, 履约验收]}
-  - {id: settle_d, col: settle, lane: 0.3, row: 2, items: [发票校验, 付款申请, 供应商评价]}
+  - {id: merch_d, col: merch, lane: 0.5, row: 2, items: [商品录入, 类目归档, 库存校验]}
+  - {id: pay_ways, frame: true, col: order, lane: 0.5, row: 2, grid: 2, items: [立即购买, 购物车, 拼团购, 预售单]}
+  - {id: order_d, col: order, lane: 0.5, row: 4.4, grid: 2, items: [优惠计算, 风控校验]}
+  - {id: fulfill_d, col: fulfill, lane: 0.3, row: 2, items: [订单分拣, 运单打印, 签收确认]}
+  - {id: after_d, col: after, lane: 0.3, row: 2, items: [退换审核, 账单核对, 评价管理]}
 edges:
-  - {from: 采购需求, to: 采购寻源, kind: flow}
-  - {from: 采购寻源, to: 合同签订, kind: flow}
-  - {from: 合同签订, to: 结算支付, kind: flow}
-  - {from: 预算系统, to: 预算校验, kind: data, label: 预算额度}
-  - {from: 专家库, to: 专家抽取, kind: data, label: 随机抽取}
-  - {from: CA 签章, to: 电子签章, kind: bidir}
-  - {from: 付款申请, to: 财务系统, kind: data, label: 推送凭证}
+  - {from: 商品发布, to: 订单创建, kind: flow}
+  - {from: 订单创建, to: 发货签收, kind: flow}
+  - {from: 发货签收, to: 对账结算, kind: flow}
+  - {from: 仓储系统, to: 库存校验, kind: data, label: 库存同步}
+  - {from: 会员系统, to: 优惠计算, kind: data, label: 权益查询}
+  - {from: 物流服务, to: 运单打印, kind: bidir}
+  - {from: 账单核对, to: 支付清分, kind: data, label: 推送账单}
 overlays:
-  - {kind: scope, label: 二期建设, targets: [settle_d], title_pos: top}
+  - {kind: scope, label: 二期建设, targets: [after_d], title_pos: top}

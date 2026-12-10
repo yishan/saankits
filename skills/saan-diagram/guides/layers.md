@@ -7,71 +7,64 @@
 
 | 轨道 | 写法 | 渲染 |
 |---|---|---|
-| 左侧贯穿栏 | `rails.left: [安全保障体系, 运维支撑体系, …]` | 每个关注点一段竖排文字，交替浅灰；贯穿全部层，说明"每一层都受它约束" |
-| 层名列 | `layers[].label` | 浅灰圆角块，14px 600 |
-| 主体 | `layers[].blocks` | 每层一条浅底带，区块按 `w` 权重分宽，同层区块等高 |
-| 右侧列 | `side[].sections` | 集成平台、内外部系统等跨层元素；`span: [起始层, 结束层]` 对齐到层，不写 span 就按条目数分配高度 |
-| 右侧贯穿栏 | `rails.right` | 同左侧，常放法规制度 |
+| 主体分层 | `layers[].label` + `layers[].blocks` | 每层一整块低饱和粉彩圆角外框（层名在左上角框内），内部区块按 `w` 权重分宽、等高对齐 |
+| 右侧列 | `side[].sections` | 集成网关、内外部系统等跨层元素；`span: [起始层, 结束层]` 对齐到层，不写 span 就按条目数分配高度 |
+| 两侧贯穿栏（可选，默认不画） | `rails.left` / `rails.right` | 仅在用户明确需要表达安全/法规等跨层约束时添加；每侧合并为一条通高圆角竖条、文字居中竖排 |
 
 区块（block）的几种写法：
-- **普通区块**：`{title, items, cols, w}`。条目是浅灰圆角块；`cols` 不写时按宽度自动排；条目写 `……` 会画成虚线"可扩展"块。
-- **工作台区块**：加 `tab: 业务工作台`，在区块顶部加一条角色入口标签（深一档灰），下面是该角色的服务。
-- **能力链区块**：写 `stages: [{title, steps: [...]}, …]`。每个阶段是一个子面板，步骤是窄竖块（每行 2 字，`step_wrap` 可改），步骤间小箭头 `›`，阶段间实心 ▶ 表示流程推进。这是把"主流程"嵌进分层图的方式。
+- **普通区块**：`{title, items, cols, w}`。纯白微阴影面板配粉彩浅底条目；`cols` 不写时按宽度自动排；条目写 `……` 会画成虚线"可扩展"块。
+- **工作台区块**：加 `tab: 调度工作台`，在区块顶部加一条同色系粉彩角色入口标签，下面是该角色的服务。
+- **能力链区块（可选）**：需要把流程嵌进分层时可写 `stages: [{title, steps: [...]}, …]`；普通能力层优先使用常规堆叠区块保持视觉统一。
 - **重点能力区块**：`kind: special`，浅橙底，图例名称取 `special.label`；声明了 `special.prefix` 时，标题以它开头（R5）。
 
-配色仍然遵守统一配色纪律（`--guide style`）：业务条目一律中性灰，**只有系统和核心带颜色**——
-- 右侧 section 写 `owner: internal` → 条目是 VI 主色实心块；`owner: external` → 主色提亮块。所以内部系统、外部系统一眼可分。
-- `core: true` 可以加在区块、工作台、能力链阶段或单个条目上，全图 ≤3 处（F1）。示例里给了"业务工作台"和"合同执行"两处。
-- `vertical: true` 的 section 条目竖排（如集成平台的应用/数据/接口/消息集成）。
+配色遵守统一配色纪律（`--guide style`）：各层自动循环低饱和多彩粉彩外框（浅底深字），内部面板纯白微阴影——
+- 右侧 section 写 `owner: internal` → 浅蓝粉彩底 + 品牌细描边 + 600 深色字；`owner: external` → 更轻一档浅底 + 柔浅描边 + 500 深色字，整体轻量统一又可一眼区分。
+- `core: true` 可以加在区块、工作台、能力链阶段或单个条目上，全图 ≤3 处（F1）。
+- `vertical: true` 的 section 条目竖排（如集成网关的应用/数据/接口/消息总线）。
 
-连线：分层图默认不画层间连线（层叠本身就表达了依赖）。只有跨列集成关系才用 `links`，例如集成平台 ↔ 外部系统的双向"集成"箭头：`{from: integ, to: ext, kind: bidir, label: 集成}`。端点可以是层 id、带 id 的区块、side 列或 section id，两端必须左右相对、间距 ≥40px（K1，renderer 会自动给有连线的两列留 56px）。
+连线：分层图默认不画层间连线（层叠本身就表达了依赖）。只有跨列集成关系才用 `links`，例如集成网关 ↔ 外部系统的双向"集成"箭头：`{from: integ, to: ext, kind: bidir, label: 集成}`。端点可以是层 id、带 id 的区块、side 列或 section id，两端必须左右相对、间距 ≥40px（K1，renderer 会自动给有连线的两列留足间距）。
 
-预算（diagram-design layer stack）：**最多 6 层**（D2），每个区块 ≤12 个条目（D1），超出就拆成"总图 + 分层子图"。`width` 默认 1600，内容多时加大，不缩字号。
+预算（diagram-design layer stack）：**最多 6 层**（D2），每个区块 ≤12 个条目（D1），超出就拆成"总图 + 分层子图"。`width` 默认 1160（紧凑型 1040 左右），内容多时加大，不缩字号。
 
 **分层架构图写法**（完整示例见 `assets/biz-platform.yaml`）：
 
 ```yaml
 layout: layers
-title: 企业业务协同平台
-width: 1760                       # 默认 1600
+title: 智慧物流服务平台
+width: 1040                       # 默认 1160
 special: {label: AI 能力}          # 重点能力在本图里表示 AI
-rails:
-  left:  [安全保障体系, 运维支撑体系, 数据标准, 接口标准]
-  right: [国家法律法规, 企业管理制度]
-layers:                           # 自上而下，≤6 层
+layers:                           # 自上而下，≤6 层（默认不加两侧 rails）
   - id: ui
     label: 展示层
     blocks:
-      - {w: 3, items: [电脑端, 手机端, 轻应用]}
-      - {w: 2, items: [驾驶舱, BI 看板]}
+      - {w: 3, items: [货主门户, 司机端, 仓管端]}
+      - {w: 2, items: [调度大屏, 运营看板]}
   - id: svc
-    label: 服务层
+    label: 应用层
     blocks:
-      - {tab: 业务工作台, title: 核心业务服务, core: true, w: 1.4, cols: 2, items: [流程配置, 规则配置, ……]}
-      - {tab: 客户门户, title: 客户服务, items: [在线申请, 进度查询, ……]}
+      - {tab: 调度工作台, title: 核心调度服务, core: true, w: 1.4, cols: 2, items: [运单管理, 路径规划, ……]}
+      - {tab: 货主中心, title: 托运服务, items: [在线下单, 轨迹查询, ……]}
   - id: cap
     label: 能力层
     blocks:
-      - title: 业务中台
-        stages:
-          - {title: 需求受理, steps: [需求登记, 需求评估, 立项审批]}
-          - {title: 合同执行, core: true, steps: [合同签订, 过程跟踪]}
+      - {title: 订单中心, cols: 1, items: [运单拆合, 计费报价, 状态流转]}
+      - {title: 履约跟踪, core: true, cols: 1, items: [实时定位, 电子围栏]}
   - id: tech
     label: 技术层
     blocks:
-      - {title: 统一技术底座, items: [流程引擎, 组织权限, ……]}
-      - {title: AI 能力平台, kind: special, items: [智能问答, 智能审核]}
+      - {title: 统一技术底座, items: [规则引擎, 账号权限, ……]}
+      - {title: AI 能力平台, kind: special, items: [智能派单, 路径优化]}
 side:                             # 跨层的右侧列
   - id: integ
-    w: 96
+    w: 72
     sections:
-      - {title: 集成平台, vertical: true, span: [ui, tech], items: [应用集成, 数据集成, 开放接口]}
+      - {title: 集成网关, vertical: true, span: [ui, tech], items: [应用集成, 数据同步, 开放接口]}
       - {title: 第三方AI能力, kind: special, span: [infra, infra]}
   - id: ext
-    w: 184
+    w: 124
     sections:
-      - {title: 企业内部系统, owner: internal, items: [企业 OA, 财务系统]}
-      - {title: 外部系统, owner: external, items: [CA 电子签章, 银行系统]}
+      - {title: 内部系统, owner: internal, items: [仓储 WMS, 运输 TMS]}
+      - {title: 外部服务, owner: external, items: [地图导航, 支付通道]}
 links:
   - {from: integ, to: ext, kind: bidir, label: 集成}
 ```

@@ -1,7 +1,7 @@
 {
   "name": "saan-diagram",
   "displayName": "Saan Kits",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "description": "Saan Kits: independently usable agent skills for product work. Includes Saan Diagram for business diagrams, Saan Mermaid for Mermaid diagrams and process reviews, Saan Discovery for consumer, enterprise, and public-sector research and product-fit assessment, Saan PRD Writing for requirements specifications and scoped changes, Saan Prototype for offline review prototypes from requirements specifications, Saan Inquiry for adaptive problem clarification and reflection, and Saan X-Ray for live system and codebase overview briefings and As-Is specifications.",
   "author": {
     "name": "Yishan"

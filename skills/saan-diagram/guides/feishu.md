@@ -28,6 +28,14 @@ python3 scripts/wb_publish.py pay.wb.json --token <wbcn…> --mode append  # 确
 
 退出码：0 本次转换或回读完成（具体看结果文件） · 21 写入成功但核验图导出失败 · 2 环境不满足 · 3 画板数据校验失败 · 10 需要用户确认 · 20 需要决定写入方式 · 1 其他失败。写入连续失败 2 次就停下，先确认远端状态；回读失败只用 `--verify-only` 重试回读，不能重写。其他失败停下，如实说明卡在哪一步，改为交付 HTML + PNG。第一次在新环境使用，可以先加 `--dry-run`（只校验转换，不写入）。
 
+## 节点文本内嵌约束（禁止漂浮文本）
+
+飞书画板里，凡是带框的元素（模块节点、系统块、分层容器、面板、阶段栏头、业务域、范围框等），文字**必须内嵌在图形元素自身（`composite_shape.text`）**，不得拆成“空框 + 独立漂浮 `text_shape`”两个元素——否则拖动或缩放图形时文字会脱离原框。
+
+- `render.py` 导出 `.wb.json` 时已将容器标题与节点文案直接写在对应 `rect` / `diamond` 上（带 `textAlign` / `verticalAlign`），并将连线说明直接写入连线 `label`（飞书画板原生 `connector.captions`，不再用漂浮文本替代连线标签）。
+- `@larksuite/whiteboard-cli` 转 OpenAPI 时默认会把图形文字拆成独立 `text_shape`，`wb_publish.py` 会在转换后自动执行 `embed_shape_text` 后处理，把成对的 `text_shape` 重新合入 `composite_shape.text`（保留 `horizontal_align` / `vertical_align`），仅图例文字、注释等无框纯文本保留为独立 `text_shape`。
+- `<slug>.wb.publish.json` 的 `conversion` 字段会记录 `embedded_shapes` 与 `standalone_texts` 数量，用于核验是否完成内嵌。
+
 ## 其他
 
 - **没有 Node.js**：画板数据转换不了。安装依赖后重试，或交付本地 HTML/SVG；不得改用裸 lark-cli 命令绕过发布脚本。

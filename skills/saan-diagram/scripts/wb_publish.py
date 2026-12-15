@@ -115,6 +115,91 @@ def count_nodes(token, outdir):
         return len(d.get("nodes") or (d.get("data") or {}).get("nodes") or [])
 
 
+def embed_shape_text(oa_doc, wb_doc=None):
+    """Merge whiteboard-cli's split (composite_shape + floating text_shape) pairs
+    back into native Feishu embedded composite_shape.text so dragging a box moves
+    its label with it and no floating text sits over shapes.
+    Returns (embedded_count, standalone_text_count).
+    """
+    container = (oa_doc.get("data") or {}).get("result") if isinstance(oa_doc, dict) else None
+    nodes = container.get("nodes") if isinstance(container, dict) else (oa_doc.get("nodes") if isinstance(oa_doc, dict) else None)
+    if not isinstance(nodes, list):
+        return 0, 0
+
+    # Map source DSL shapes by rounded bbox + text to recover explicit vertical/horizontal alignment.
+    wb_align = {}
+    for wn in (wb_doc or {}).get("nodes") or []:
+        if wn.get("type") in ("rect", "diamond") and wn.get("text"):
+            key = (round(wn.get("x", 0)), round(wn.get("y", 0)), round(wn.get("width", 0)), round(wn.get("height", 0)), str(wn["text"]))
+            wb_align[key] = (wn.get("textAlign"), wn.get("verticalAlign"))
+
+    out = []
+    embedded = 0
+    standalone_texts = 0
+    i = 0
+    n = len(nodes)
+    while i < n:
+        cur = nodes[i]
+        if (cur.get("type") == "composite_shape"
+                and not (cur.get("text") or {}).get("text")
+                and (cur.get("width") or 0) >= 12 and (cur.get("height") or 0) >= 12
+                and i + 1 < n and nodes[i + 1].get("type") == "text_shape"):
+            nxt = nodes[i + 1]
+            txt_obj = nxt.get("text") or {}
+            txt = txt_obj.get("text") or ""
+            cx, cy, cw, ch = cur.get("x", 0), cur.get("y", 0), cur.get("width", 0), cur.get("height", 0)
+            tx, ty, tw, th = nxt.get("x", 0), nxt.get("y", 0), nxt.get("width", 0), nxt.get("height", 0)
+            tol = 6
+            inside = (txt and cx - tol <= tx and cy - tol <= ty
+                      and tx + tw <= cx + cw + tol and ty + th <= cy + ch + tol)
+            if inside:
+                key = (round(cx), round(cy), round(cw), round(ch), txt)
+                ha_src, va_src = wb_align.get(key, (None, None))
+                merged_text = dict(txt_obj)
+                if ha_src in ("left", "center", "right"):
+                    merged_text["horizontal_align"] = ha_src
+                if va_src in ("top", "middle", "mid", "bottom"):
+                    merged_text["vertical_align"] = "mid" if va_src == "middle" else va_src
+                else:
+                    if ch > 52 and (ty - cy) <= ch * 0.25:
+                        merged_text["vertical_align"] = "top"
+                    elif ch > 52 and (cy + ch - (ty + th)) <= ch * 0.25:
+                        merged_text["vertical_align"] = "bottom"
+                    else:
+                        merged_text["vertical_align"] = "mid"
+                merged_text.setdefault("theme_text_color_code", -1)
+                cur = dict(cur)
+                cur["text"] = merged_text
+                out.append(cur)
+                embedded += 1
+                i += 2
+                continue
+        if cur.get("type") == "connector":
+            caps = ((cur.get("connector") or {}).get("captions") or {}).get("data")
+            if isinstance(caps, list):
+                cur = dict(cur)
+                conn = dict(cur["connector"])
+                new_caps = []
+                for cap in caps:
+                    c2 = dict(cap)
+                    c2["horizontal_align"] = "center"
+                    c2["vertical_align"] = "mid"
+                    c2.setdefault("theme_text_color_code", -1)
+                    new_caps.append(c2)
+                conn["captions"] = {"data": new_caps}
+                cur["connector"] = conn
+        if cur.get("type") == "text_shape":
+            standalone_texts += 1
+        out.append(cur)
+        i += 1
+
+    if isinstance(container, dict) and "nodes" in container:
+        container["nodes"] = out
+    elif isinstance(oa_doc, dict) and "nodes" in oa_doc:
+        oa_doc["nodes"] = out
+    return embedded, standalone_texts
+
+
 def _publish(a, result):
     wb = Path(a.wb)
     slug = wb.name.replace(".wb.json", "").replace(".json", "")
@@ -173,7 +258,10 @@ def _publish(a, result):
             if p2.returncode != 0 or not temp_oa.stat().st_size:
                 print("CONVERT FAIL：" + (err2 or "")[-800:])
                 return 1
-            json.loads(temp_oa.read_text(encoding="utf-8"))
+            oa_doc = json.loads(temp_oa.read_text(encoding="utf-8"))
+            wb_doc = json.loads(wb.read_text(encoding="utf-8"))
+            embedded_n, standalone_n = embed_shape_text(oa_doc, wb_doc)
+            temp_oa.write_text(json.dumps(oa_doc, ensure_ascii=False), encoding="utf-8")
             temp_pv.replace(pv)
             temp_oa.replace(oa)
     except (OSError, ValueError, subprocess.TimeoutExpired) as ex:
@@ -185,7 +273,8 @@ def _publish(a, result):
             if proc.poll() is None:
                 proc.kill()
                 proc.communicate()
-    result["conversion"] = {"status": "generated", "preview": str(pv), "openapi": str(oa)}
+    result["conversion"] = {"status": "generated", "preview": str(pv), "openapi": str(oa),
+                            "embedded_shapes": embedded_n, "standalone_texts": standalone_n}
     print(f"画板引擎预览：{pv}")
     if a.dry_run:
         print(f"DRY RUN：已生成 {oa}，未写入飞书")

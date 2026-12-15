@@ -538,6 +538,42 @@ class SwimlaneBoundsTests(unittest.TestCase):
         sp["sections"][1]["row"] = 0.6  # collides with node x in col a at row 0.4
         self.assertIn("G1", [c for c, _ in r.lint(r.Diagram(sp))])
 
+    def test_wb_embed_shape_text_merges_floating_labels(self):
+        import wb_publish as wp
+        wb_doc = {
+            "version": 2,
+            "nodes": [
+                {"type": "rect", "id": "layer_ui", "x": 20, "y": 20, "width": 300, "height": 120,
+                 "text": "展示层", "textAlign": "left", "verticalAlign": "top"},
+                {"type": "rect", "id": "n_1", "x": 40, "y": 60, "width": 100, "height": 30,
+                 "text": "货主门户", "textAlign": "center", "verticalAlign": "middle"},
+                {"type": "text", "id": "t_leg", "x": 40, "y": 200, "width": 60, "height": 20, "text": "图例"},
+            ],
+        }
+        oa_doc = {
+            "code": 0,
+            "data": {"result": {"nodes": [
+                {"id": "o1:1", "type": "composite_shape", "x": 20, "y": 20, "width": 300, "height": 120, "composite_shape": {"type": "round_rect"}},
+                {"id": "a1:1", "type": "text_shape", "x": 20, "y": 20, "width": 300, "height": 20,
+                 "text": {"text": "展示层", "font_size": 14, "horizontal_align": "left", "vertical_align": "top", "text_color": "#1e3a5f"}},
+                {"id": "o1:2", "type": "composite_shape", "x": 40, "y": 60, "width": 100, "height": 30, "composite_shape": {"type": "round_rect"}},
+                {"id": "a1:2", "type": "text_shape", "x": 40, "y": 66, "width": 100, "height": 18,
+                 "text": {"text": "货主门户", "font_size": 12, "horizontal_align": "center", "vertical_align": "top", "text_color": "#1e2430"}},
+                {"id": "a1:3", "type": "text_shape", "x": 40, "y": 200, "width": 60, "height": 20,
+                 "text": {"text": "图例", "font_size": 12, "horizontal_align": "left", "vertical_align": "top", "text_color": "#4a5568"}},
+            ]}},
+        }
+        embedded, standalone = wp.embed_shape_text(oa_doc, wb_doc)
+        self.assertEqual((embedded, standalone), (2, 1))
+        nodes = oa_doc["data"]["result"]["nodes"]
+        self.assertEqual(len(nodes), 3)
+        self.assertEqual(nodes[0]["text"]["text"], "展示层")
+        self.assertEqual(nodes[0]["text"]["vertical_align"], "top")
+        self.assertEqual(nodes[0]["text"]["horizontal_align"], "left")
+        self.assertEqual(nodes[1]["text"]["text"], "货主门户")
+        self.assertEqual(nodes[1]["text"]["vertical_align"], "mid")
+        self.assertEqual(nodes[2]["type"], "text_shape")
+
 
 if __name__ == "__main__":
     unittest.main()

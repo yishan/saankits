@@ -1198,12 +1198,17 @@ def to_wb_dsl(d, route_mode="fixed"):
                 "text": s, "fontSize": fs, "textColor": color or t["ink"], "textAlign": align, "verticalAlign": "middle"}
 
     N.append(rect(BODY_PAD, 0, W - 2 * BODY_PAD, TOP_TITLE, id="titlebar", fillColor=t["titlebar"], borderColor=t["titleedge"],
-                  borderWidth=1 if t["titleedge"] != t["titlebar"] else 0, text=d.spec.get("title", tr(t, '业务架构')), fontSize=16, textColor=t["titletext"]))
+                  borderWidth=1 if t["titleedge"] != t["titlebar"] else 0, text=d.spec.get("title", tr(t, '业务架构')),
+                  fontSize=18 if t.get("titlebar_mode", "plain") == "plain" else 16, textColor=t["titletext"],
+                  textAlign="left" if t.get("titlebar_mode", "plain") == "plain" else "center", verticalAlign="middle"))
     stages, rule, divider = d.chrome(legend_y)
     for k, ((fx, fy, fw, fh), (hx, hy, hw, hh), label) in enumerate(stages):
+        pal = PASTELS[k % len(PASTELS)]
         N.append(rect(fx, fy, fw, fh, id=f"stage_{k}", fillColor=t["paper"], borderColor=t["rule"], borderWidth=1))
         if d.show_header:
-            N.append(text(hx + 2, hy + 1, hw - 4, hh - 2, label, 14, t["header"]))
+            N.append(rect(hx + 1, hy + 1, hw - 2, hh - 2, id=f"stage_h_{k}", fillColor=pal["band"], borderColor=pal["border"],
+                          borderWidth=1, text=label, fontSize=14, textColor=pal["title"],
+                          textAlign="center", verticalAlign="middle"))
 
     def hline(x1, y1, x2, y2):
         if abs(y1 - y2) < 0.5:
@@ -1229,33 +1234,44 @@ def to_wb_dsl(d, route_mode="fixed"):
             border = (t["accent"] if c.core else t["frame"]) if c.frame else fill
             N.append(rect(c.x, c.y, c.w, c.h, id=ids[c.id], fillColor=fill, borderColor=border,
                           borderWidth=1 if c.frame else 0, borderRadius=8))
+    z_idx = 0
     for ov in d.spec.get("overlays") or []:
         x, y, r, bt, top = d.overlay_rect(ov)
         if ov.get("kind") == "zone":
-            zf = d.zone_fill(ov)
-            N.append(rect(x, y, r - x, bt - y, fillColor=zf, borderColor=zf, borderWidth=0, borderRadius=10))
+            tone = ov.get("tone", "neutral")
+            if tone == "neutral" and not ov.get("fill"):
+                pal = PASTELS[z_idx % len(PASTELS)]
+                zf, zs, zc = pal["band"], pal["border"], pal["title"]
+                z_idx += 1
+            elif tone == "core":
+                zf, zs, zc = d.zone_fill(ov), mix(t["accent"], "#FFFFFF", 0.45), t["accent"]
+            elif tone == "warm":
+                zf, zs, zc = d.zone_fill(ov), t["ai_stroke"], "#613D12"
+            else:
+                zf, zs, zc = d.zone_fill(ov), d.zone_fill(ov), t["ink"]
             al = ov.get("title_align", "left")
-            N.append(text(x + 12, y + 6, r - x - 24, 20, ov.get("label", ""), 13, t["accent"] if ov.get("tone") == "core" else t["ink"], al))
+            N.append(rect(x, y, r - x, bt - y, fillColor=zf, borderColor=zs, borderWidth=1 if zs != zf else 0,
+                          borderRadius=10, text=ov.get("label", ""), fontSize=13, textColor=zc,
+                          textAlign=al, verticalAlign="top"))
             continue
+        lab = ov.get("label", "")
+        va = "top" if top else "bottom"
+        ha = "center" if top else "right"
         if ov.get("kind", "ai") == "ai":
-            N.append(rect(x, y, r - x, bt - y, fillColor=t["ai_fill"], borderColor=t["ai_fill"], borderWidth=0, borderRadius=4))
-            col = t["ink"]
+            N.append(rect(x, y, r - x, bt - y, fillColor=t["ai_fill"], borderColor=t["ai_stroke"], borderWidth=1,
+                          borderRadius=6, text=lab, fontSize=FS, textColor=t["ink"], textAlign=ha, verticalAlign=va))
         else:
             N.append(rect(x, y, r - x, bt - y, fillColor=t["paper"], opacity=0, borderColor=t["soft"],
-                          borderWidth=1, borderDash="dashed", borderRadius=4))
-            col = t["soft"]
-        lab = ov.get("label", "")
-        if top:
-            N.append(text(x, y, r - x, 16, lab, FS, col))
-        else:
-            N.append(text(x, bt - 18, r - x - 8, 16, lab, FS, col, "right"))
+                          borderWidth=1, borderDash="dashed", borderRadius=6, text=lab, fontSize=FS,
+                          textColor=t["soft"], textAlign=ha, verticalAlign=va))
     for n in d.nodes.values():
         nid = "n_" + str(len(ids))
         ids[n.id] = nid
         if n.kind in ("system", "external"):
             fill, tc = d.sys_style(n)
+            sc = t["sys_ext_stroke"] if t.get("sys_unified") else (t["sys_int_stroke"] if n.kind == "system" else t["sys_ext_stroke"])
             N.append({"type": "rect", "id": nid, "x": round(n.x), "y": round(n.y), "width": round(n.w), "height": round(n.h),
-                      "fillColor": fill, "borderColor": fill, "borderWidth": 0, "borderRadius": 8,
+                      "fillColor": fill, "borderColor": sc, "borderWidth": 1, "borderRadius": 8,
                       "text": n.label + ("\n" + n.sub if n.sub else ""), "fontSize": FS, "textColor": tc})
             continue
         if n.kind == "label":
@@ -1551,20 +1567,20 @@ class Scene:
         self.items = []
 
     def rect(self, x, y, w, h, fill="none", stroke=None, rx=4, dash=None, text=None, fs=FS, weight=400,
-             color=None, vtext=False, id=None, sw=1, z=0, shape="rect", shadow=False, align="center"):
+             color=None, vtext=False, id=None, sw=1, z=0, shape="rect", shadow=False, align="center", valign="middle"):
         self.items.append({"t": "rect", "x": x, "y": y, "w": w, "h": h, "fill": fill, "stroke": stroke, "rx": rx,
                            "dash": dash, "text": text, "fs": fs, "weight": weight, "color": color, "vtext": vtext,
-                           "id": id, "sw": sw, "z": z, "shape": shape, "shadow": shadow, "align": align})
+                           "id": id, "sw": sw, "z": z, "shape": shape, "shadow": shadow, "align": align, "valign": valign})
 
-    def text(self, x, y, w, h, s, fs=FS, weight=400, color=None, align="center", mono=False, mask=None, z=2):
+    def text(self, x, y, w, h, s, fs=FS, weight=400, color=None, align="center", mono=False, mask=None, z=2, wb_skip=False):
         self.items.append({"t": "text", "x": x, "y": y, "w": w, "h": h, "s": s, "fs": fs, "weight": weight,
-                           "color": color, "align": align, "mono": mono, "mask": mask, "z": z})
+                           "color": color, "align": align, "mono": mono, "mask": mask, "z": z, "wb_skip": wb_skip})
 
     def conn(self, pts, color, width=1.5, dash="", start=False, end=True, a=None, b=None, sides=None, z=1, glyph=None,
-             label=None, label_color=None):
+             label=None, label_color=None, wb_label=None):
         self.items.append({"t": "conn", "pts": pts, "color": color, "width": width, "dash": dash, "start": start,
                            "end": end, "a": a, "b": b, "sides": sides, "z": z, "glyph": glyph,
-                           "label": label, "label_color": label_color})
+                           "label": label, "label_color": label_color, "wb_label": wb_label})
 
     def poly(self, pts, fill, z=2):
         self.items.append({"t": "poly", "pts": pts, "fill": fill, "z": z})
@@ -1662,10 +1678,17 @@ def scene_svg(scene, W, H, t, title, desc, slug):
             if it["text"]:
                 lines = _vlines(it["text"]) if it["vtext"] else str(it["text"]).split("\n")
                 lh = it["fs"] + (6 if it["vtext"] else 4)
-                y0 = it["y"] + it["h"] / 2 - (len(lines) - 1) * lh / 2 + it["fs"] * 0.36
+                va = it.get("valign", "middle")
+                if va == "top":
+                    y0 = it["y"] + 8 + it["fs"] * 0.85
+                elif va == "bottom":
+                    y0 = it["y"] + it["h"] - 8 - (len(lines) - 1) * lh
+                else:
+                    y0 = it["y"] + it["h"] / 2 - (len(lines) - 1) * lh / 2 + it["fs"] * 0.36
                 al = it.get("align", "center")
                 anchor = {"center": "middle", "left": "start", "right": "end"}[al]
-                tx = {"center": it["x"] + it["w"] / 2, "left": it["x"] + 2, "right": it["x"] + it["w"] - 2}[al]
+                pad_x = 2 if it.get("id") == "titlebar" else 10
+                tx = {"center": it["x"] + it["w"] / 2, "left": it["x"] + pad_x, "right": it["x"] + it["w"] - pad_x}[al]
                 for k, ln in enumerate(lines):
                     A(f'<text x="{tx:.1f}" y="{y0 + k * lh:.1f}" text-anchor="{anchor}" '
                       f'fill="{it["color"] or t["ink"]}" font-size="{it["fs"]}" font-weight="{it["weight"]}">{esc(ln)}</text>')
@@ -1743,9 +1766,12 @@ def scene_wb(scene, t):
                 n["borderDash"] = "dashed"
             if it["text"]:
                 n.update({"text": "\n".join(_vlines(it["text"])) if it["vtext"] else str(it["text"]),
-                          "fontSize": it["fs"], "textColor": it["color"] or t["ink"]})
+                          "fontSize": it["fs"], "textColor": it["color"] or t["ink"],
+                          "textAlign": it.get("align", "center"), "verticalAlign": it.get("valign", "middle")})
             N.append(n)
         elif it["t"] == "text":
+            if it.get("wb_skip"):
+                continue
             N.append({"type": "text", "id": f"t_{next(uid)}", "x": round(it["x"]), "y": round(it["y"]),
                       "width": round(max(it["w"], 16)), "height": round(it["h"]), "text": str(it["s"]),
                       "fontSize": it["fs"], "textColor": it["color"] or t["ink"], "textAlign": it["align"],
@@ -1780,8 +1806,9 @@ def scene_wb(scene, t):
             if len(pts) > 2:   # free polylines: the board drops the end legs unless every vertex is a waypoint
                 wp = pts[1:-1] if bind else pts
                 c["waypoints"] = [{"x": round(x), "y": round(y)} for x, y in wp]
-            if it.get("label"):
-                c["label"], c["labelPosition"] = it["label"], 0.5
+            wb_lab = it.get("wb_label") or it.get("label")
+            if wb_lab:
+                c["label"], c["labelPosition"] = wb_lab, 0.5
             N.append({"type": "connector", "id": f"c_{next(uid)}", "connector": c})
         elif it["t"] == "poly":   # stage arrow → a short bold connector with an arrowhead
             xs, ys = [p[0] for p in it["pts"]], [p[1] for p in it["pts"]]
@@ -1935,9 +1962,8 @@ class LayersDiagram:
             self.used.add("core")
         else:
             fill, stroke = t["paper"], pal["border"] if pal else t["frame"]
-        self.S.rect(x, y, w, h, fill=fill, stroke=stroke, sw=sw, rx=8, z=1, id=pid, shadow=True)
-        if title:
-            self.S.text(x + 8, y + 8, w - 16, title_h - 12, title, 14, 600, title_col, "center")
+        self.S.rect(x, y, w, h, fill=fill, stroke=stroke, sw=sw, rx=8, z=1, id=pid, shadow=True,
+                    text=title or None, fs=14, weight=600, color=title_col, align="center", valign="top")
         if pid:
             self.rects[pid] = (x, y, w, h)
 
@@ -2045,8 +2071,8 @@ class LayersDiagram:
         plans = [self._plan_block(b, bw) for b, bw in zip(blocks, widths)]
         h_in = max(p["h"] for p in plans)
         H = LAYER_HEAD + h_in + LPAD
-        S.rect(x, y, w, H, fill=pal["band"], stroke=pal["border"], rx=10, z=0, id=f"layer_{L['id']}")
-        S.text(x + LPAD + 2, y + 6, w - 2 * LPAD, 20, L.get("label", L["id"]), 14, 600, pal["title"], "left", z=1)
+        S.rect(x, y, w, H, fill=pal["band"], stroke=pal["border"], rx=10, z=0, id=f"layer_{L['id']}",
+               text=L.get("label", L["id"]), fs=14, weight=600, color=pal["title"], align="left", valign="top")
         self.rects[L["id"]] = (x, y, w, H)
         bx = x + LPAD
         for b, bw, p in zip(blocks, widths, plans):
@@ -2120,8 +2146,9 @@ class LayersDiagram:
                 self.cores.append(st.get("title"))
                 self.used.add("core")
             S.rect(sx, y, sw, chip_h + 40 + LPAD, fill=t["accent_zone"] if core else pal["band"],
-                   stroke=t["accent"] if core else pal["border"], sw=1.5 if core else 1, rx=8, z=1, id=st.get("id"))
-            S.text(sx, y + 6, sw, 24, st.get("title", ""), 14, 600, t["accent"] if core else pal["title"])
+                   stroke=t["accent"] if core else pal["border"], sw=1.5 if core else 1, rx=8, z=1, id=st.get("id"),
+                   text=st.get("title", "") or None, fs=14, weight=600, color=t["accent"] if core else pal["title"],
+                   align="center", valign="top")
             steps = self._items(st.get("steps"))
             n = len(steps)
             gap = (sw - 2 * LPAD - n * step_w) / max(1, n - 1) if n > 1 else 0
@@ -2173,9 +2200,12 @@ class LayersDiagram:
             kind = s_.get("kind")
             side_pal = PASTELS[5]
             if not its:   # a single labelled box (e.g. 第三方 AI 能力)
+                txt = "\n".join(_wrap_w(s_.get("title", ""), w - 16, 14))
                 self._panel(x, sy, w, sh, None, kind, bool(s_.get("core")), sid, pal=side_pal)
-                S.text(x, sy, w, sh, "\n".join(_wrap_w(s_.get("title", ""), w - 16, 14)), 14, 600,
-                       "#613D12" if kind == "ai" else side_pal["title"])
+                # Embed centered text directly on the panel rect so Feishu whiteboard keeps it inside the box.
+                self.S.items[-1].update({"text": txt, "fs": 14, "weight": 600,
+                                         "color": "#613D12" if kind == "ai" else side_pal["title"],
+                                         "align": "center", "valign": "middle"})
                 continue
             self._panel(x, sy, w, sh, s_.get("title"), kind, bool(s_.get("core")), sid, pal=side_pal)
             base = {"internal": "internal", "external": "external"}.get(s_.get("owner"), "white")
@@ -2231,11 +2261,11 @@ class LayersDiagram:
         lab = l_.get("label")
         vertical = lab and l_.get("label_orient", "vertical" if text_w(lab) + 8 > x2 - x1 else "horizontal") == "vertical"
         S.conn([(x1, yc), (x2, yc)], col, 2 if l_.get("emphasis") else 1.5, "" if solid else "2,3",
-               start=kind == "bidir", end=True, z=3, label=None if vertical else lab)
-        if vertical:   # 窄缝里的接口说明：逐字竖排在箭头上方，放不下就压到箭头上下两段
+               start=kind == "bidir", end=True, z=3, label=None if vertical else lab, wb_label=lab)
+        if vertical:   # 窄缝里的接口说明：逐字竖排在箭头上方，飞书画板则直接内嵌到连线 caption 中
             h = len(lab) * 16
             ty = max(top, yc - 8 - h)
-            S.text((x1 + x2) / 2 - 10, ty, 20, h, "\n".join(lab), FS, 400, t["soft"], "center")
+            S.text((x1 + x2) / 2 - 10, ty, 20, h, "\n".join(lab), FS, 400, t["soft"], "center", wb_skip=True)
 
     # ---------------------------------------------------------------- outputs
     def svg(self, slug="biz"):

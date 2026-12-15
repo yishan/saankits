@@ -3,7 +3,7 @@ name: "saan-diagram"
 description: "Create consistent business diagrams from descriptions, requirements, or whiteboard screenshots. Use for business architecture, process flows, role handoffs, data relationships, and milestones in English or Chinese. Render HTML/SVG/PNG; publish to a Feishu/Lark whiteboard when requested. Not for sequence diagrams, state machines, physical database schemas, or task-level Gantt charts. Triggers on: business diagram, architecture diagram, process flow, flowchart, swimlane, role handoff, data flow diagram, entity relationship, org chart, fishbone, quadrant, milestone timeline, whiteboard screenshot, Feishu or Lark whiteboard, 画个图, 业务架构图, 系统架构图, 流程图, 泳道图, 数据流图, 实体关系图, 组织架构图, 鱼骨图, 四象限, 里程碑图, 飞书画板."
 metadata:
   author: "Yishan"
-  version: "1.6.0"
+  version: "1.7.0"
 ---
 
 # Saan Diagram
@@ -115,7 +115,7 @@ Renderer exit codes: `0` success, `1` layout errors, `2` unconfirmed business fi
 ## Delivery
 
 - **HTML + PNG:** confirm both artifact statuses are `generated`. `--all` also creates `<slug>.wb.json`. Show the PNG and provide the spec location. Future edits belong in the spec; `--orient` and `--brand` change presentation.
-- **Feishu/Lark:** use `scripts/wb_publish.py`; do not construct direct write commands. Read `--guide feishu` first. Exit `20` means review the exported existing board and choose a write mode; a failed read is not an empty board. Exit `10` is a confirmation gate: relay it and use `--pass=--yes` only when requested by the gate and authorized by the user. Exit `21` means the write succeeded but readback failed: retry with `--verify-only`, not another write. Exit `0` still requires distinguishing conversion, readback-only, and write-plus-readback in the result JSON, then inspecting the exported image. Do not create a document when the user has not supplied a target. To keep existing boards, add one with `--resolve-doc <url> --new-board`. Feishu previews render asynchronously and can look incomplete: check `readback.nodes` before reporting a problem.
+- **Feishu/Lark:** use `scripts/wb_publish.py`; do not construct direct write commands. Read `--guide feishu` first. All boxed shapes (nodes, systems, layer frames, panels, stage headers, zones) must keep their text embedded inside the shape (`composite_shape.text`) rather than split into a box plus a floating `text_shape`; `render.py` and `wb_publish.py` enforce this automatically and record `embedded_shapes` / `standalone_texts` in the publish result JSON. Exit `20` means review the exported existing board and choose a write mode; a failed read is not an empty board. Exit `10` is a confirmation gate: relay it and use `--pass=--yes` only when requested by the gate and authorized by the user. Exit `21` means the write succeeded but readback failed: retry with `--verify-only`, not another write. Exit `0` still requires distinguishing conversion, readback-only, and write-plus-readback in the result JSON, then inspecting the exported image. Do not create a document when the user has not supplied a target. To keep existing boards, add one with `--resolve-doc <url> --new-board`. Feishu previews render asynchronously and can look incomplete: check `readback.nodes` before reporting a problem.
 - **Both:** deliver the PNG first, then follow the authorized whiteboard workflow.
 
 Before delivery: validation passes, the main process is understandable from its main nodes and solid edges, systems have connections, and assumptions and confirmed findings are disclosed in the selected language.

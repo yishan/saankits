@@ -1,5 +1,4 @@
 """Design profiles for saan-prototype: loading, build, and the D checks."""
-import copy
 import importlib.util
 import json
 import re

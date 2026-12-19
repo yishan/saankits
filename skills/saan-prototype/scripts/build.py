@@ -54,6 +54,11 @@ def load(manifest_path):
             raise BuildError(f"{m['worst_case']} 必须是包含非空 data 对象的 JSON")
         if "note" in wc and not isinstance(wc["note"], str):
             raise BuildError(f"{m['worst_case']} 的 note 必须是文字")
+    if "labels" in m and m["labels"] is not None:
+        if not isinstance(m["labels"], dict) or not all(
+            isinstance(k, str) and isinstance(v, str) for k, v in m["labels"].items()
+        ):
+            raise BuildError("manifest 的 labels 必须是字符串键值对对象")
     parts["design"] = None
     if m.get("design"):
         try:
@@ -87,6 +92,7 @@ def build(manifest_path, out=None, theme=None):
     idx = source_index.index(parts["source"], source_index.patterns(m))
     defs = {i: d for ids in idx.values() for i, d in ids.items()}
     data = {"title": m["title"], "language": m.get("language", "zh-CN"), "timezone": m.get("timezone", "Asia/Shanghai"),
+            "labels": m.get("labels") or {},
             "roles": m["roles"], "states": m.get("states", []), "theme": theme, "themes": all_themes,
             "scenarios": parts["scenarios"], "worst_case": parts.get("worst_case"), "defs": defs,
             "design": None if not parts["design"] else {

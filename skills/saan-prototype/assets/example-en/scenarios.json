@@ -1,0 +1,8 @@
+[
+  {"id": "s1", "label": "Projector available", "acceptance": ["AC-01"], "role": "alice", "now": "2026-11-10T09:00:00Z",
+   "data": {"devices": [{"id": "d1", "name": "Projector", "status": "Available", "holder": null}]}},
+  {"id": "s2", "label": "Projector already borrowed by Employee B", "acceptance": ["AC-02"], "role": "alice", "now": "2026-11-10T09:00:00Z",
+   "data": {"devices": [{"id": "d1", "name": "Projector", "status": "Borrowed", "holder": "bob"}]}},
+  {"id": "s3", "label": "Employee A returns projector", "acceptance": ["AC-03"], "role": "alice", "now": "2026-11-10T09:00:00Z",
+   "data": {"devices": [{"id": "d1", "name": "Projector", "status": "Borrowed", "holder": "alice"}]}}
+]

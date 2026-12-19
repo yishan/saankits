@@ -1,0 +1,84 @@
+{
+  "note": "Overly long names, two-line descriptions, unbreakable strings, single-character and missing notes, and a 40-row high-density device list",
+  "data": {
+    "total": 1284,
+    "devices": [
+      {
+        "id": "wc01",
+        "name": "High-Lumen Ultra-Short-Throw Laser Conference Room Projector (Includes Wireless Casting Receiver, Spare Remote, and Desk Dock Kit)",
+        "meta": "Shared by Platform Infrastructure & Product Design Engineering · Stored in Building 3 East, Floor 18 Multi-Purpose Auditorium Front Cabinet",
+        "status": "Available",
+        "holder": null
+      },
+      {
+        "id": "wc02",
+        "name": "projector-4k.bartholomew.fitzgerald@northwind-industries-holdings.example.com",
+        "meta": "ASSET-NORTHWIND-2026-INFRASTRUCTURE-PROCUREMENT-9948102-REV4-NONBREAKING-ID",
+        "status": "Borrowed",
+        "holder": "bob"
+      },
+      {
+        "id": "wc03",
+        "name": "X",
+        "meta": "",
+        "status": "Available",
+        "holder": null
+      },
+      {
+        "id": "wc04",
+        "name": "Ultra-Wide-4K-Conference-Camera-Bar-With-Dual-Beamforming-Microphone-Array-Pro-Max-Edition",
+        "meta": null,
+        "status": "Borrowed",
+        "holder": "alice"
+      },
+      {
+        "id": "wc05",
+        "name": "Christopher Alexander Montgomery III Portable Dual-Screen Travel Monitor (Single USB-C Cable Edition)",
+        "meta": "Managed by Design Systems & Accessibility Team; verify original power adapter, anti-glare hood, and both Thunderbolt cables before returning",
+        "status": "Available",
+        "holder": null
+      },
+      {
+        "id": "wc06",
+        "name": "Mobile Livestream & Remote Review Audio Kit (Dual-Channel Wireless Lavalier Mics, Windscreen, Charging Case)",
+        "meta": "Usually carried to external visitor rooms; note the new room number in handoff comments if moved",
+        "status": "Borrowed",
+        "holder": "bob"
+      },
+      {"id": "wc07", "name": "Laser Presentation Clicker-07", "meta": "Building 2, 4F reception cabinet", "status": "Available", "holder": null},
+      {"id": "wc08", "name": "Portable Conference Speakerphone-08", "meta": "USB-C and Bluetooth dual mode", "status": "Borrowed", "holder": "alice"},
+      {"id": "wc09", "name": "4K HDMI Capture Card-09", "meta": "Includes HDMI 2.1 cable", "status": "Available", "holder": null},
+      {"id": "wc10", "name": "Test iPad Pro 13-inch-10", "meta": "Preloaded with enterprise beta profile", "status": "Borrowed", "holder": "bob"},
+      {"id": "wc11", "name": "Test Foldable Phone-11", "meta": "Used for narrow/wide layout checks", "status": "Available", "holder": null},
+      {"id": "wc12", "name": "USB-C Multiport Hub-12", "meta": "Gigabit Ethernet + HDMI + 100W PD", "status": "Available", "holder": null},
+      {"id": "wc13", "name": "Portable Projector Tripod-13", "meta": "Extends up to 1.8m", "status": "Borrowed", "holder": "alice"},
+      {"id": "wc14", "name": "Wireless Display Dongle-14", "meta": "Building 3, 12F open lounge", "status": "Available", "holder": null},
+      {"id": "wc15", "name": "Noise-Cancelling Headphones-15", "meta": "For remote user interview recordings", "status": "Borrowed", "holder": "bob"},
+      {"id": "wc16", "name": "Handheld Gimbal Stabilizer-16", "meta": "Includes tripod base", "status": "Available", "holder": null},
+      {"id": "wc17", "name": "Desk Key Light Kit-17", "meta": "Bi-color LED with desk clamp", "status": "Available", "holder": null},
+      {"id": "wc18", "name": "Portable Thermal Label Printer-18", "meta": "Used for office asset inventory", "status": "Borrowed", "holder": "alice"},
+      {"id": "wc19", "name": "Infrared Thermometer & Lux Meter-19", "meta": "Hardware lab calibration kit", "status": "Available", "holder": null},
+      {"id": "wc20", "name": "High-Speed Barcode Scanner-20", "meta": "Reads 2D and screen codes", "status": "Borrowed", "holder": "bob"},
+      {"id": "wc21", "name": "Power Bank 20000mAh-21", "meta": "65W bidirectional fast charge", "status": "Available", "holder": null},
+      {"id": "wc22", "name": "HD Document Camera-22", "meta": "Shared with Legal review room", "status": "Available", "holder": null},
+      {"id": "wc23", "name": "Wireless Drawing Tablet-23", "meta": "For whiteboard review annotations", "status": "Borrowed", "holder": "alice"},
+      {"id": "wc24", "name": "Spare Mechanical Keyboard (Silent)-24", "meta": "Multi-OS layout switch", "status": "Available", "holder": null},
+      {"id": "wc25", "name": "Ergonomic Wireless Mouse-25", "meta": "Includes USB receiver", "status": "Borrowed", "holder": "bob"},
+      {"id": "wc26", "name": "15m Active HDMI Cable-26", "meta": "Spare for auditorium events", "status": "Available", "holder": null},
+      {"id": "wc27", "name": "USB Audio Interface & Monitor Set-27", "meta": "Podcast studio", "status": "Available", "holder": null},
+      {"id": "wc28", "name": "Test Android Tablet-28", "meta": "11-inch standard aspect ratio", "status": "Borrowed", "holder": "alice"},
+      {"id": "wc29", "name": "Managed Gigabit Switch (Portable)-29", "meta": "Registered by Network Ops", "status": "Available", "holder": null},
+      {"id": "wc30", "name": "Colorimeter & Calibration Chart-30", "meta": "Monthly display audit kit", "status": "Borrowed", "holder": "bob"},
+      {"id": "wc31", "name": "Collapsible Green Screen-31", "meta": "150cm x 200cm", "status": "Available", "holder": null},
+      {"id": "wc32", "name": "5G Mobile Hotspot Router-32", "meta": "For trade shows and customer demos", "status": "Available", "holder": null},
+      {"id": "wc33", "name": "Camera Gear Backpack-33", "meta": "Includes rain cover", "status": "Borrowed", "holder": "alice"},
+      {"id": "wc34", "name": "Portable Bluetooth Speaker-34", "meta": "For team workshops", "status": "Available", "holder": null},
+      {"id": "wc35", "name": "E-Ink Reader Test Unit-35", "meta": "Grayscale contrast verification", "status": "Borrowed", "holder": "bob"},
+      {"id": "wc36", "name": "Whiteboard Marker Set-36", "meta": "Four-color pack", "status": "Available", "holder": null},
+      {"id": "wc37", "name": "Desk Phone Stand-37", "meta": "For usability session recordings", "status": "Available", "holder": null},
+      {"id": "wc38", "name": "Laser Distance Meter-38", "meta": "Booth and room measurements", "status": "Borrowed", "holder": "alice"},
+      {"id": "wc39", "name": "Surge-Protected Power Strip-39", "meta": "5-meter cord", "status": "Available", "holder": null},
+      {"id": "wc40", "name": "Backup Meeting Projector (Row 40 Edge Check)-40", "meta": "Scroll to bottom to verify button and status tag alignment", "status": "Available", "holder": null}
+    ]
+  }
+}

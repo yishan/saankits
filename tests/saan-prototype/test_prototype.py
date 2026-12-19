@@ -1,5 +1,4 @@
 """Validate the standalone Saan Prototype package: source index, build, check, themes."""
-import copy
 import importlib.util
 import json
 import re

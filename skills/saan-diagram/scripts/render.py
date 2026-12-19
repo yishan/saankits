@@ -16,6 +16,9 @@ grid, orthogonal routing, type ramp, tokens, legend - and the lint rules.
 Never hand-place pixel coordinates in a spec.
 """
 import argparse, html, json, math, sys
+from bisect import bisect_right
+from collections import defaultdict
+from functools import lru_cache
 from pathlib import Path
 
 try:
@@ -70,6 +73,7 @@ def mix(a, b, t):
     return _hex([A[i] + (B[i] - A[i]) * t for i in range(3)])
 
 
+@lru_cache(maxsize=1024)
 def _lum(h):
     def ch(v):
         v /= 255
@@ -78,8 +82,11 @@ def _lum(h):
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
+@lru_cache(maxsize=4096)
 def contrast(a, b):
-    la, lb = sorted((_lum(a), _lum(b)), reverse=True)
+    la, lb = _lum(a), _lum(b)
+    if la < lb:
+        la, lb = lb, la
     return (la + 0.05) / (lb + 0.05)
 
 
@@ -4026,6 +4033,13 @@ def verify_flow(d):
 
 # ---------------------------------------------------------------- 对比度
 CT_ELEMENT, CT_CONTAINER, CT_STROKE, CT_TEXT = 1.15, 1.05, 1.3, 4.51
+_CT_TAG_RE = _re.compile(r"<(rect|text)\b([^>]*)>(?:([^<]*)</text>)?")
+_CT_ATTR_RE = _re.compile(r'([A-Za-z_][\w:-]*)="([^"]*)"')
+_CT_HEX_RE = _re.compile(r"#[0-9a-fA-F]{6}")
+_CT_WORD_RE = _re.compile(r"[0-9A-Za-z\u4e00-\u9fff]")
+_CT_GRID_CELL = 256.0
+_CT_GRID_MAX_CELLS = 16
+_CT_CHILD_MAX_CELLS = 64
 
 
 def _ct_attr(tag, name):
@@ -4033,45 +4047,148 @@ def _ct_attr(tag, name):
     return m.group(1) if m else None
 
 
+def _ct_attrs(tag):
+    attrs = {}
+    for k, v in _CT_ATTR_RE.findall(tag):
+        if k not in attrs:
+            attrs[k] = v
+    return attrs
+
+
 def _ct_color(v):
-    return v if v and _re.fullmatch(r"#[0-9a-fA-F]{6}", v) else None
+    return v if v and _CT_HEX_RE.fullmatch(v) else None
 
 
 def contrast_findings(svg):
     """按绘制顺序走一遍 SVG：每个形状和压在它下面的底色比，每段文字和它所在的底色比。
     CT1 形状：小元素 ≥1.15、大分区 ≥1.05，或有 ≥1.3 的描边；CT2 页面文字对比度 > 4.51（W3C WCAG AA 4.5:1）。"""
     items = []
-    for m in _re.finditer(r"<(rect|text)\b([^>]*)>(?:([^<]*)</text>)?", svg):
-        kind, tag, body = m.group(1), m.group(2), m.group(3)
+    rects = []
+    attr_findall = _CT_ATTR_RE.findall
+    hex_fullmatch = _CT_HEX_RE.fullmatch
+    word_search = _CT_WORD_RE.search
+    isfinite = math.isfinite
+    for m in _CT_TAG_RE.finditer(svg):
+        kind, tag, body = m.groups()
+        attrs = {}
+        for k, v in attr_findall(tag):
+            if k not in attrs:
+                attrs[k] = v
+        aget = attrs.get
         if kind == "rect":
             try:
-                x, y, w, h = (float(_ct_attr(tag, a) or 0) for a in ("x", "y", "width", "height"))
+                x = float(aget("x") or 0)
+                y = float(aget("y") or 0)
+                w = float(aget("width") or 0)
+                h = float(aget("height") or 0)
             except ValueError:
                 continue
-            items.append(("rect", x, y, w, h, _ct_color(_ct_attr(tag, "fill")), "#000000" if 'data-ct="stroked"' in tag else _ct_color(_ct_attr(tag, "stroke")),
-                          _ct_attr(tag, "data-ct"), _ct_attr(tag, "opacity")))
+            fv = aget("fill")
+            fill = fv if fv and hex_fullmatch(fv) else None
+            if 'data-ct="stroked"' in tag:
+                stroke = "#000000"
+            else:
+                sv = aget("stroke")
+                stroke = sv if sv and hex_fullmatch(sv) else None
+            item = ("rect", x, y, w, h, fill, stroke, aget("data-ct"), aget("opacity"))
+            items.append(item)
+            rects.append(item)
         else:
             try:
-                x, y = float(_ct_attr(tag, "x") or 0), float(_ct_attr(tag, "y") or 0)
-                op = float(_ct_attr(tag, "fill-opacity") or _ct_attr(tag, "opacity") or 1)
+                x = float(aget("x") or 0)
+                y = float(aget("y") or 0)
+                op = float(aget("fill-opacity") or aget("opacity") or 1)
             except ValueError:
                 continue
-            items.append(("text", x, y, _ct_color(_ct_attr(tag, "fill")), float(_ct_attr(tag, "font-size") or 12), body or "",
-                          _ct_color(_ct_attr(tag, "data-ct-bg")), op))
-    rects = [i for i in items if i[0] == "rect"]
+            fv = aget("fill")
+            bgv = aget("data-ct-bg")
+            items.append(("text", x, y, fv if fv and hex_fullmatch(fv) else None,
+                          float(aget("font-size") or 12), body or "",
+                          bgv if bgv and hex_fullmatch(bgv) else None, op))
+
+    cell_size = _CT_GRID_CELL
+    child_grid = defaultdict(list)
+    valid_children = []
+    valid_child_idx = []
+    for j, b in enumerate(rects):
+        bw, bh = b[3], b[4]
+        if bw > 2 and bh > 2:
+            bx, by = b[1], b[2]
+            br, bb = bx + bw, by + bh
+            entry = (j, bx, by, br, bb)
+            valid_children.append(entry)
+            valid_child_idx.append(j)
+            if isfinite(bx) and isfinite(by):
+                child_grid[(int(bx // cell_size), int(by // cell_size))].append(entry)
+
     has_child = set()
-    for i, a in enumerate(rects):
-        for b in rects[i + 1:]:
-            if a[1] <= b[1] and a[2] <= b[2] and a[1] + a[3] >= b[1] + b[3] and a[2] + a[4] >= b[2] + b[4] and b[3] > 2 and b[4] > 2:
-                has_child.add(i)
-                break
-    out, seen, painted, ri = [], set(), [], -1
+    n_valid = len(valid_children)
+    if n_valid:
+        cg_get = child_grid.get
+        for i, a in enumerate(rects):
+            aw, ah = a[3], a[4]
+            if aw <= 2 or ah <= 2:
+                continue
+            ax, ay = a[1], a[2]
+            ar, ab = ax + aw, ay + ah
+            use_grid = False
+            if isfinite(ax) and isfinite(ay) and isfinite(ar) and isfinite(ab):
+                cx0, cx1 = int(ax // cell_size), int(ar // cell_size)
+                cy0, cy1 = int(ay // cell_size), int(ab // cell_size)
+                num_cells = (cx1 - cx0 + 1) * (cy1 - cy0 + 1)
+                use_grid = num_cells <= _CT_CHILD_MAX_CELLS and num_cells < n_valid
+            if use_grid:
+                found_child = False
+                for cx in range(cx0, cx1 + 1):
+                    for cy in range(cy0, cy1 + 1):
+                        bucket = cg_get((cx, cy))
+                        if not bucket:
+                            continue
+                        for j, bx, by, br, bb in reversed(bucket):
+                            if j <= i:
+                                break
+                            if ax <= bx and ay <= by and ar >= br and ab >= bb:
+                                has_child.add(i)
+                                found_child = True
+                                break
+                        if found_child:
+                            break
+                    if found_child:
+                        break
+            else:
+                start = bisect_right(valid_child_idx, i)
+                for j, bx, by, br, bb in valid_children[start:]:
+                    if ax <= bx and ay <= by and ar >= br and ab >= bb:
+                        has_child.add(i)
+                        break
+
+    out, seen, ri = [], set(), -1
+    paint_grid = defaultdict(list)
+    pg_get = paint_grid.get
+    large_painted = []
+    paint_order = 0
 
     def under(px, py, pw=0, ph=0):
-        for r in reversed(painted):
-            if r[1] <= px and r[2] <= py and r[1] + r[3] >= px + pw and r[2] + r[4] >= py + ph:
-                return r[5]
-        return "#FFFFFF"
+        pr, pb = px + pw, py + ph
+        best_order = -1
+        best_fill = "#FFFFFF"
+        try:
+            bucket = pg_get((int(px // cell_size), int(py // cell_size)))
+        except (ValueError, OverflowError):
+            bucket = None
+        if bucket:
+            for order, rx, ry, rr, rb, fill in reversed(bucket):
+                if rx <= px and ry <= py and rr >= pr and rb >= pb:
+                    best_order = order
+                    best_fill = fill
+                    break
+        for order, rx, ry, rr, rb, fill in reversed(large_painted):
+            if order <= best_order:
+                break
+            if rx <= px and ry <= py and rr >= pr and rb >= pb:
+                best_fill = fill
+                break
+        return best_fill
 
     for it in items:
         if it[0] == "rect":
@@ -4083,23 +4200,38 @@ def contrast_findings(svg):
             # 和底色完全相同又没描边的：标签遮罩、画布、无边框标题栏，都是有意不可见
             mask = fill.upper() == bg.upper() and not stroke and (role == "titlebar" or h <= 20 or w >= 400 or h > 60)
             if not mask:
-                ok = contrast(fill, bg) >= (CT_CONTAINER if ri in has_child else CT_ELEMENT)
-                if stroke and contrast(stroke, bg) >= CT_STROKE:
+                ratio = contrast(fill, bg)
+                ok = ratio >= (CT_CONTAINER if ri in has_child else CT_ELEMENT)
+                if not ok and stroke and contrast(stroke, bg) >= CT_STROKE:
                     ok = True
                 if not ok and (fill, bg) not in seen:
                     seen.add((fill, bg))
-                    out.append(("CT1", f"[CT1] 形状 {fill} 和背景 {bg} 对比度只有 {contrast(fill, bg):.2f}，看不出边界：换深一档或加描边"))
-            painted.append(it)
+                    out.append(("CT1", f"[CT1] 形状 {fill} 和背景 {bg} 对比度只有 {ratio:.2f}，看不出边界：换深一档或加描边"))
+            xr, yb = x + w, y + h
+            entry = (paint_order, x, y, xr, yb, fill)
+            paint_order += 1
+            if isfinite(x) and isfinite(y) and isfinite(xr) and isfinite(yb):
+                cx0, cx1 = int(x // cell_size), int(xr // cell_size)
+                cy0, cy1 = int(y // cell_size), int(yb // cell_size)
+                if (cx1 - cx0 + 1) * (cy1 - cy0 + 1) <= _CT_GRID_MAX_CELLS:
+                    for cx in range(cx0, cx1 + 1):
+                        for cy in range(cy0, cy1 + 1):
+                            paint_grid[(cx, cy)].append(entry)
+                else:
+                    large_painted.append(entry)
+            else:
+                large_painted.append(entry)
         else:
             _, x, y, fill, size, body, backdrop, op = it
-            if not fill or not _re.search(r"[0-9A-Za-z\u4e00-\u9fff]", body):
+            if not fill or not word_search(body):
                 continue
             bg = backdrop or under(x, y - size / 2)
             eff = mix(bg, fill, max(0.0, min(1.0, op))) if op < 1 else fill
             need = CT_TEXT
-            if contrast(eff, bg) <= need and (eff, bg, "t") not in seen:
+            ratio = contrast(eff, bg)
+            if ratio <= need and (eff, bg, "t") not in seen:
                 seen.add((eff, bg, "t"))
-                out.append(("CT2", f"[CT2] 文字『{body[:12]}』{eff} 在背景 {bg} 上对比度 {contrast(eff, bg):.2f}，低于 {need}"))
+                out.append(("CT2", f"[CT2] 文字『{body[:12]}』{eff} 在背景 {bg} 上对比度 {ratio:.2f}，低于 {need}"))
     return out
 
 

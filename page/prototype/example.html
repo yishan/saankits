@@ -17,9 +17,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 #p-bar .p-seg button { padding: 2px 10px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; line-height: 1.4; white-space: nowrap; }
 #p-bar .p-seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent_text); font-weight: 600; }
 .p-worst-banner { padding: 8px 12px; margin-bottom: 12px; border: 1px dashed var(--notice); border-radius: var(--radius); background: var(--surface); color: var(--notice); font-size: 12px; }
-#p-nav { display: flex; gap: 4px; padding: 0 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
-#p-nav button { padding: 10px 14px; border: 0; border-bottom: 2px solid transparent; background: none; cursor: pointer; color: var(--muted); }
-#p-nav button[aria-current="page"] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+#p-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 0 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
+#p-nav > button[data-go] { padding: 10px 14px; border: 0; border-bottom: 2px solid transparent; background: none; cursor: pointer; color: var(--muted); }
+#p-nav > button[data-go][aria-current="page"] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
 #p-main { max-width: 1120px; margin: 0 auto; padding: 20px 16px 48px; }
 .p-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; overflow-wrap: break-word; }
 .p-h { margin: 0 0 12px; font-size: 1.15em; }
@@ -52,14 +52,15 @@ button.p-slot { cursor: pointer; text-align: left; }
 .p-dialog > div { width: min(440px, 92vw); max-height: 90vh; overflow-y: auto; overflow-wrap: break-word; background: var(--surface); border-radius: var(--radius); padding: 20px; }
 .p-pending { padding: 10px 12px; border: 1px dashed var(--notice); border-radius: var(--radius); color: var(--notice); }
 /* review annotations */
-.p-badge { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 3px; font-size: 11px; line-height: 16px; vertical-align: middle; justify-self: start; cursor: help; border: 1px solid; background: var(--surface); }
+.p-badge { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 3px; font-size: 11px; line-height: 16px; vertical-align: middle; justify-self: start; cursor: pointer; border: 1px solid; background: var(--surface); }
+.p-badge:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .p-badge.proposal { color: var(--notice); }
-.p-badge.open { color: var(--danger); cursor: pointer; }
+.p-badge.open { color: var(--danger); }
 .p-badge.rule { color: var(--muted); }
 [data-proposal] { text-decoration: underline dotted var(--notice); text-underline-offset: 3px; }
 body.p-review-off .p-badge:not(.component), body.p-review-off .p-review-only { display: none; }
 body.p-review-off [data-proposal] { text-decoration: none; }
-#p-pop { position: fixed; z-index: 30; max-width: 360px; padding: 10px 12px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 6px 20px rgba(0, 0, 0, .18); font-size: 12px; }
+#p-pop { position: fixed; z-index: 30; max-width: min(360px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; overflow-wrap: break-word; padding: 10px 12px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 6px 20px rgba(0, 0, 0, .18); font-size: 12px; }
 /* design profile components */
 .p-status { display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; font-size: .85em; color: var(--muted); white-space: nowrap; }
 .p-status::before { content: "•"; }
@@ -71,7 +72,7 @@ body.p-review-off [data-proposal] { text-decoration: none; }
 .p-status[data-tone="danger"]::before { content: "×"; }
 .p-reason { display: inline-block; margin-left: 8px; color: var(--muted); font-size: .9em; }
 .p-field.read > div { padding: 6px 0; }
-.p-field[data-changed-from]::after { content: "原值：" attr(data-changed-from); color: var(--notice); font-size: .85em; }
+.p-field[data-changed-from]::after { content: var(--p-changed-prefix, "原值：") attr(data-changed-from); color: var(--notice); font-size: .85em; }
 .p-filter { margin: 8px 0; }
 .p-filter > summary { cursor: pointer; color: var(--muted); }
 .p-count { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: var(--accent_text); font-size: 11px; text-align: center; }
@@ -82,19 +83,13 @@ body.p-review-off [data-proposal] { text-decoration: none; }
 body:not(.p-components-on) .p-badge.component { display: none; }
 
 </style>
-<script>
-  window.va = window.va || function () { 
-    (window.vaq = window.vaq || []).push(arguments); 
-  };
-</script>
-<script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 <div id="p-bar"></div>
 <nav id="p-nav"></nav>
 <main id="p-main"></main>
 <div id="p-pop" hidden></div>
-<script type="application/json" id="p-data">{"title": "设备借用 · 评审原型（示例）", "language": "zh-CN", "timezone": "Asia/Shanghai", "roles": [{"id": "jia", "label": "员工甲"}, {"id": "yi", "label": "员工乙"}], "states": ["可借", "已借出"], "theme": "neutral", "themes": {"blue": {"label": "品牌蓝", "bg": "#F4F7FC", "surface": "#FFFFFF", "border": "#D3DCEB", "text": "#1B2333", "muted": "#566176", "accent": "#2B5FD8", "accent_text": "#FFFFFF", "danger": "#B42318", "notice": "#8A5A00", "radius": "6px", "font_size": "14px"}, "dark": {"label": "暗色", "bg": "#16181D", "surface": "#1F232A", "border": "#363C47", "text": "#E8EAED", "muted": "#A3AAB5", "accent": "#7EA6F7", "accent_text": "#10131A", "danger": "#F27A6E", "notice": "#E7B65C", "radius": "6px", "font_size": "14px"}, "neutral": {"label": "中性灰", "bg": "#F5F6F8", "surface": "#FFFFFF", "border": "#D5D8DE", "text": "#1F2329", "muted": "#5C6370", "accent": "#3A4250", "accent_text": "#FFFFFF", "danger": "#B42318", "notice": "#8A5A00", "radius": "6px", "font_size": "14px"}}, "scenarios": [{"id": "s1", "label": "投影仪可借", "acceptance": ["AC-01"], "role": "jia", "now": "2026-11-10T09:00:00+08:00", "data": {"devices": [{"id": "d1", "name": "投影仪", "status": "可借", "holder": null}]}}, {"id": "s2", "label": "投影仪已被乙借出", "acceptance": ["AC-02"], "role": "jia", "now": "2026-11-10T09:00:00+08:00", "data": {"devices": [{"id": "d1", "name": "投影仪", "status": "已借出", "holder": "yi"}]}}, {"id": "s3", "label": "甲归还投影仪", "acceptance": ["AC-03"], "role": "jia", "now": "2026-11-10T09:00:00+08:00", "data": {"devices": [{"id": "d1", "name": "投影仪", "status": "已借出", "holder": "jia"}]}}], "worst_case": {"note": "超长名称、两行说明、无空格长字符串、单字与缺省备注、以及 40 条高密度设备列表", "data": {"total": 1284, "devices": [{"id": "wc01", "name": "高流明超短焦激光会议室投影仪（含无线投屏接收器、备用遥控器及桌面转接扩展坞套件）", "meta": "平台基础设施高级产品设计工程团队共用设备 · 放在三号楼东侧十八层大型多功能阶梯会议室前排设备柜", "status": "可借", "holder": null}, {"id": "wc02", "name": "projector-4k.bartholomew.fitzgerald@northwind-industries-holdings.example.com", "meta": "ASSET-NORTHWIND-2026-INFRASTRUCTURE-PROCUREMENT-9948102-REV4-NONBREAKING-ID", "status": "已借出", "holder": "yi"}, {"id": "wc03", "name": "笔", "meta": "", "status": "可借", "holder": null}, {"id": "wc04", "name": "Ultra-Wide-4K-Conference-Camera-Bar-With-Dual-Beamforming-Microphone-Array-Pro-Max-Edition", "meta": null, "status": "已借出", "holder": "jia"}, {"id": "wc05", "name": "克里斯托弗·亚历山大·蒙哥马利三世专用便携式双屏扩展显示器（Type-C 一线直连版）", "meta": "设计系统与无障碍设计团队登记托管；归还前需核对原装电源适配器、防眩光遮光罩与两根雷电线缆是否齐全", "status": "可借", "holder": null}, {"id": "wc06", "name": "移动直播与线上评审收音套装（含双通道无线领夹麦克风、防风毛套与充电收纳盒）", "meta": "借用后默认随身携带至外部访客区，若临时更换使用场地请在交接说明中补充新房间编号", "status": "已借出", "holder": "yi"}, {"id": "wc07", "name": "激光翻页笔-07", "meta": "二号楼 4F 会议室前台登记柜", "status": "可借", "holder": null}, {"id": "wc08", "name": "便携式会议全向麦-08", "meta": "支持 USB-C 与蓝牙双模连接", "status": "已借出", "holder": "jia"}, {"id": "wc09", "name": "4K 高清视频采集卡-09", "meta": "含 HDMI 2.1 连接线", "status": "可借", "holder": null}, {"id": "wc10", "name": "测试用 iPad Pro 13 英寸-10", "meta": "已安装企业内测证书与原型浏览环境", "status": "已借出", "holder": "yi"}, {"id": "wc11", "name": "测试用折叠屏手机-11", "meta": "用于验证宽窄屏切换排版", "status": "可借", "holder": null}, {"id": "wc12", "name": "Type-C 多口转接扩展坞-12", "meta": "千兆网口 + HDMI + 100W 供电", "status": "可借", "holder": null}, {"id": "wc13", "name": "便携投影支架-13", "meta": "最高可展开至 1.8 米", "status": "已借出", "holder": "jia"}, {"id": "wc14", "name": "会议室投屏器-14", "meta": "三号楼 12F 开放讨论区", "status": "可借", "holder": null}, {"id": "wc15", "name": "降噪头戴式耳机-15", "meta": "远程用户访谈录音专用", "status": "已借出", "holder": "yi"}, {"id": "wc16", "name": "手持稳定器-16", "meta": "含三脚架底座", "status": "可借", "holder": null}, {"id": "wc17", "name": "桌面补光灯组-17", "meta": "双色温可调，配桌面夹", "status": "可借", "holder": null}, {"id": "wc18", "name": "便携式热敏标签打印机-18", "meta": "行政固定资产盘点用", "status": "已借出", "holder": "jia"}, {"id": "wc19", "name": "红外测温与环境照度计-19", "meta": "硬件实验室校准设备", "status": "可借", "holder": null}, {"id": "wc20", "name": "高速扫码枪-20", "meta": "支持二维条码与屏幕码识别", "status": "已借出", "holder": "yi"}, {"id": "wc21", "name": "移动电源 20000mAh-21", "meta": "支持双向 65W 快充", "status": "可借", "holder": null}, {"id": "wc22", "name": "高清文档实物展台-22", "meta": "法务与合同评审室共用", "status": "可借", "holder": null}, {"id": "wc23", "name": "无线数位手写板-23", "meta": "评审白板批注使用", "status": "已借出", "holder": "jia"}, {"id": "wc24", "name": "备用机械键盘（静音轴）-24", "meta": "多系统键位切换", "status": "可借", "holder": null}, {"id": "wc25", "name": "人体工学无线鼠标-25", "meta": "含接收器", "status": "已借出", "holder": "yi"}, {"id": "wc26", "name": "HDMI 超长工程线 15 米-26", "meta": "礼堂与阶梯教室活动备用", "status": "可借", "holder": null}, {"id": "wc27", "name": "USB 声卡与监听耳机套装-27", "meta": "播客录制室", "status": "可借", "holder": null}, {"id": "wc28", "name": "测试用安卓平板-28", "meta": "11 寸标准比例", "status": "已借出", "holder": "jia"}, {"id": "wc29", "name": "千兆工业交换机（便携调试）-29", "meta": "网络运维组登记", "status": "可借", "holder": null}, {"id": "wc30", "name": "色卡与屏幕校色仪-30", "meta": "视觉团队月度巡检", "status": "已借出", "holder": "yi"}, {"id": "wc31", "name": "折叠式绿幕背景板-31", "meta": "尺寸 150cm × 200cm", "status": "可借", "holder": null}, {"id": "wc32", "name": "户外移动路由器（5G）-32", "meta": "展会与客户现场演示用", "status": "可借", "holder": null}, {"id": "wc33", "name": "双肩摄影器材包-33", "meta": "含防雨罩", "status": "已借出", "holder": "jia"}, {"id": "wc34", "name": "便携蓝牙音箱-34", "meta": "团队工作坊使用", "status": "可借", "holder": null}, {"id": "wc35", "name": "电子纸阅读器测试机-35", "meta": "灰度对比度检查用", "status": "已借出", "holder": "yi"}, {"id": "wc36", "name": "会议室移动白板笔套装-36", "meta": "四色装", "status": "可借", "holder": null}, {"id": "wc37", "name": "万向桌面手机支架-37", "meta": "可用性走查录屏用", "status": "可借", "holder": null}, {"id": "wc38", "name": "高精度激光测距仪-38", "meta": "工位与展台测量", "status": "已借出", "holder": "jia"}, {"id": "wc39", "name": "双路电源插线板（带过载保护）-39", "meta": "线长 5 米", "status": "可借", "holder": null}, {"id": "wc40", "name": "备用会议投影仪（第四十行边界验证）-40", "meta": "滚动到底部时确认操作按钮与状态标签对齐正常", "status": "可借", "holder": null}]}}, "defs": {"Q-01": "Q-01 | 借用期限多长，超期怎么处理？ | 借用表单、提醒", "Q-02": "Q-02 | 管理员能否替员工归还？ | 归还权限", "AC-01": "AC-01 | FR-B01 | 投影仪可借 | 甲借用投影仪 | 投影仪已借出，借用人为甲", "AC-02": "AC-02 | FR-B02 | 投影仪已被乙借出 | 甲借用投影仪 | 借用失败，投影仪不变", "AC-03": "AC-03 | FR-R01 | 甲借出投影仪 | 甲归还 | 投影仪可借", "FR-B01": "FR-B01 | 员工借用「可借」状态的设备 | 设备变为「已借出」，借用人为当前员工 | 提示借用成功〔建议〕", "FR-B02": "FR-B02 | 设备已是「已借出」 | 拒绝借用，设备不变 | 提示设备已被借出〔建议〕", "FR-R01": "FR-R01 | 借用人归还自己借出的设备 | 设备变为「可借」 | —"}, "design": null}</script>
+<script type="application/json" id="p-data">{"title": "设备借用 · 评审原型（示例）", "language": "zh-CN", "timezone": "Asia/Shanghai", "labels": {}, "roles": [{"id": "jia", "label": "员工甲"}, {"id": "yi", "label": "员工乙"}], "states": ["可借", "已借出"], "theme": "neutral", "themes": {"blue": {"label": {"zh-CN": "品牌蓝", "en": "Blue"}, "bg": "#F4F7FC", "surface": "#FFFFFF", "border": "#D3DCEB", "text": "#1B2333", "muted": "#566176", "accent": "#2B5FD8", "accent_text": "#FFFFFF", "danger": "#B42318", "notice": "#8A5A00", "radius": "6px", "font_size": "14px"}, "dark": {"label": {"zh-CN": "暗色", "en": "Dark"}, "bg": "#16181D", "surface": "#1F232A", "border": "#363C47", "text": "#E8EAED", "muted": "#A3AAB5", "accent": "#7EA6F7", "accent_text": "#10131A", "danger": "#F27A6E", "notice": "#E7B65C", "radius": "6px", "font_size": "14px"}, "neutral": {"label": {"zh-CN": "中性灰", "en": "Neutral"}, "bg": "#F5F6F8", "surface": "#FFFFFF", "border": "#D5D8DE", "text": "#1F2329", "muted": "#5C6370", "accent": "#3A4250", "accent_text": "#FFFFFF", "danger": "#B42318", "notice": "#8A5A00", "radius": "6px", "font_size": "14px"}}, "scenarios": [{"id": "s1", "label": "投影仪可借", "acceptance": ["AC-01"], "role": "jia", "now": "2026-11-10T09:00:00+08:00", "data": {"devices": [{"id": "d1", "name": "投影仪", "status": "可借", "holder": null}]}}, {"id": "s2", "label": "投影仪已被乙借出", "acceptance": ["AC-02"], "role": "jia", "now": "2026-11-10T09:00:00+08:00", "data": {"devices": [{"id": "d1", "name": "投影仪", "status": "已借出", "holder": "yi"}]}}, {"id": "s3", "label": "甲归还投影仪", "acceptance": ["AC-03"], "role": "jia", "now": "2026-11-10T09:00:00+08:00", "data": {"devices": [{"id": "d1", "name": "投影仪", "status": "已借出", "holder": "jia"}]}}], "worst_case": {"note": "超长名称、两行说明、无空格长字符串、单字与缺省备注、以及 40 条高密度设备列表", "data": {"total": 1284, "devices": [{"id": "wc01", "name": "高流明超短焦激光会议室投影仪（含无线投屏接收器、备用遥控器及桌面转接扩展坞套件）", "meta": "平台基础设施高级产品设计工程团队共用设备 · 放在三号楼东侧十八层大型多功能阶梯会议室前排设备柜", "status": "可借", "holder": null}, {"id": "wc02", "name": "projector-4k.bartholomew.fitzgerald@northwind-industries-holdings.example.com", "meta": "ASSET-NORTHWIND-2026-INFRASTRUCTURE-PROCUREMENT-9948102-REV4-NONBREAKING-ID", "status": "已借出", "holder": "yi"}, {"id": "wc03", "name": "笔", "meta": "", "status": "可借", "holder": null}, {"id": "wc04", "name": "Ultra-Wide-4K-Conference-Camera-Bar-With-Dual-Beamforming-Microphone-Array-Pro-Max-Edition", "meta": null, "status": "已借出", "holder": "jia"}, {"id": "wc05", "name": "克里斯托弗·亚历山大·蒙哥马利三世专用便携式双屏扩展显示器（Type-C 一线直连版）", "meta": "设计系统与无障碍设计团队登记托管；归还前需核对原装电源适配器、防眩光遮光罩与两根雷电线缆是否齐全", "status": "可借", "holder": null}, {"id": "wc06", "name": "移动直播与线上评审收音套装（含双通道无线领夹麦克风、防风毛套与充电收纳盒）", "meta": "借用后默认随身携带至外部访客区，若临时更换使用场地请在交接说明中补充新房间编号", "status": "已借出", "holder": "yi"}, {"id": "wc07", "name": "激光翻页笔-07", "meta": "二号楼 4F 会议室前台登记柜", "status": "可借", "holder": null}, {"id": "wc08", "name": "便携式会议全向麦-08", "meta": "支持 USB-C 与蓝牙双模连接", "status": "已借出", "holder": "jia"}, {"id": "wc09", "name": "4K 高清视频采集卡-09", "meta": "含 HDMI 2.1 连接线", "status": "可借", "holder": null}, {"id": "wc10", "name": "测试用 iPad Pro 13 英寸-10", "meta": "已安装企业内测证书与原型浏览环境", "status": "已借出", "holder": "yi"}, {"id": "wc11", "name": "测试用折叠屏手机-11", "meta": "用于验证宽窄屏切换排版", "status": "可借", "holder": null}, {"id": "wc12", "name": "Type-C 多口转接扩展坞-12", "meta": "千兆网口 + HDMI + 100W 供电", "status": "可借", "holder": null}, {"id": "wc13", "name": "便携投影支架-13", "meta": "最高可展开至 1.8 米", "status": "已借出", "holder": "jia"}, {"id": "wc14", "name": "会议室投屏器-14", "meta": "三号楼 12F 开放讨论区", "status": "可借", "holder": null}, {"id": "wc15", "name": "降噪头戴式耳机-15", "meta": "远程用户访谈录音专用", "status": "已借出", "holder": "yi"}, {"id": "wc16", "name": "手持稳定器-16", "meta": "含三脚架底座", "status": "可借", "holder": null}, {"id": "wc17", "name": "桌面补光灯组-17", "meta": "双色温可调，配桌面夹", "status": "可借", "holder": null}, {"id": "wc18", "name": "便携式热敏标签打印机-18", "meta": "行政固定资产盘点用", "status": "已借出", "holder": "jia"}, {"id": "wc19", "name": "红外测温与环境照度计-19", "meta": "硬件实验室校准设备", "status": "可借", "holder": null}, {"id": "wc20", "name": "高速扫码枪-20", "meta": "支持二维条码与屏幕码识别", "status": "已借出", "holder": "yi"}, {"id": "wc21", "name": "移动电源 20000mAh-21", "meta": "支持双向 65W 快充", "status": "可借", "holder": null}, {"id": "wc22", "name": "高清文档实物展台-22", "meta": "法务与合同评审室共用", "status": "可借", "holder": null}, {"id": "wc23", "name": "无线数位手写板-23", "meta": "评审白板批注使用", "status": "已借出", "holder": "jia"}, {"id": "wc24", "name": "备用机械键盘（静音轴）-24", "meta": "多系统键位切换", "status": "可借", "holder": null}, {"id": "wc25", "name": "人体工学无线鼠标-25", "meta": "含接收器", "status": "已借出", "holder": "yi"}, {"id": "wc26", "name": "HDMI 超长工程线 15 米-26", "meta": "礼堂与阶梯教室活动备用", "status": "可借", "holder": null}, {"id": "wc27", "name": "USB 声卡与监听耳机套装-27", "meta": "播客录制室", "status": "可借", "holder": null}, {"id": "wc28", "name": "测试用安卓平板-28", "meta": "11 寸标准比例", "status": "已借出", "holder": "jia"}, {"id": "wc29", "name": "千兆工业交换机（便携调试）-29", "meta": "网络运维组登记", "status": "可借", "holder": null}, {"id": "wc30", "name": "色卡与屏幕校色仪-30", "meta": "视觉团队月度巡检", "status": "已借出", "holder": "yi"}, {"id": "wc31", "name": "折叠式绿幕背景板-31", "meta": "尺寸 150cm × 200cm", "status": "可借", "holder": null}, {"id": "wc32", "name": "户外移动路由器（5G）-32", "meta": "展会与客户现场演示用", "status": "可借", "holder": null}, {"id": "wc33", "name": "双肩摄影器材包-33", "meta": "含防雨罩", "status": "已借出", "holder": "jia"}, {"id": "wc34", "name": "便携蓝牙音箱-34", "meta": "团队工作坊使用", "status": "可借", "holder": null}, {"id": "wc35", "name": "电子纸阅读器测试机-35", "meta": "灰度对比度检查用", "status": "已借出", "holder": "yi"}, {"id": "wc36", "name": "会议室移动白板笔套装-36", "meta": "四色装", "status": "可借", "holder": null}, {"id": "wc37", "name": "万向桌面手机支架-37", "meta": "可用性走查录屏用", "status": "可借", "holder": null}, {"id": "wc38", "name": "高精度激光测距仪-38", "meta": "工位与展台测量", "status": "已借出", "holder": "jia"}, {"id": "wc39", "name": "双路电源插线板（带过载保护）-39", "meta": "线长 5 米", "status": "可借", "holder": null}, {"id": "wc40", "name": "备用会议投影仪（第四十行边界验证）-40", "meta": "滚动到底部时确认操作按钮与状态标签对齐正常", "status": "可借", "holder": null}]}}, "defs": {"Q-01": "Q-01 | 借用期限多长，超期怎么处理？ | 借用表单、提醒", "Q-02": "Q-02 | 管理员能否替员工归还？ | 归还权限", "AC-01": "AC-01 | FR-B01 | 投影仪可借 | 甲借用投影仪 | 投影仪已借出，借用人为甲", "AC-02": "AC-02 | FR-B02 | 投影仪已被乙借出 | 甲借用投影仪 | 借用失败，投影仪不变", "AC-03": "AC-03 | FR-R01 | 甲借出投影仪 | 甲归还 | 投影仪可借", "FR-B01": "FR-B01 | 员工借用「可借」状态的设备 | 设备变为「已借出」，借用人为当前员工 | 提示借用成功〔建议〕", "FR-B02": "FR-B02 | 设备已是「已借出」 | 拒绝借用，设备不变 | 提示设备已被借出〔建议〕", "FR-R01": "FR-R01 | 借用人归还自己借出的设备 | 设备变为「可借」 | —"}, "design": null}</script>
 <script>
 /* Saan Prototype runtime: review bar, annotations, roles, scenarios, themes. */
 (function () {
@@ -103,12 +98,101 @@ body:not(.p-components-on) .p-badge.component { display: none; }
   var pages = [], actions = {}, reasons = 0;
   var S = { scenario: null, role: null, now: null, data: null, page: null, flash: null, dialog: null,
             content: "demo", review: true, components: false, theme: D.theme };
-  var KIND = { proposal: "建议", open: "待确认", rule: "规则" };
+  var LOCALES = {
+    "zh-CN": {
+      reviewTag: "评审原型 · 示例数据为虚构",
+      designPrefix: " · 按《",
+      designSuffix: "》",
+      scenario: "场景",
+      role: "角色",
+      theme: "主题",
+      annotations: "标注",
+      components: "组件名",
+      currentTime: "当前时间",
+      contentData: "内容数据",
+      contentSwitchTitle: "切换正常演示数据与最坏情况边界数据",
+      demoData: "演示数据",
+      worstCase: "最坏情况",
+      worstCasePrefix: "最坏情况数据：",
+      worstCaseDefaultNote: "当前展示高压力边界内容，用于检查换行、截断、空值与滚动布局",
+      emptyPages: "当前角色没有可见页面",
+      confirm: "确认",
+      back: "返回",
+      proposal: "建议",
+      open: "待确认",
+      rule: "规则",
+      component: "组件",
+      proposalPrefix: "建议 ",
+      missingDef: "来源中未找到该编号",
+      missingComponent: "规范中没有该组件",
+      unimplementedAction: "原型未实现动作：",
+      changedFrom: "原值：",
+      parenOpen: "（",
+      parenClose: "）",
+      listSep: "、"
+    },
+    en: {
+      reviewTag: "Review prototype · Sample data is fictional",
+      designPrefix: " · Design: ",
+      designSuffix: "",
+      scenario: "Scenario",
+      role: "Role",
+      theme: "Theme",
+      annotations: "Annotations",
+      components: "Components",
+      currentTime: "Current time",
+      contentData: "Content data",
+      contentSwitchTitle: "Switch between normal demo data and worst-case edge data",
+      demoData: "Demo data",
+      worstCase: "Worst-case",
+      worstCasePrefix: "Worst-case data: ",
+      worstCaseDefaultNote: "Showing high-stress edge content to check wrapping, truncation, empty values, and scrolling layouts",
+      emptyPages: "No pages available for the current role",
+      confirm: "Confirm",
+      back: "Back",
+      proposal: "Proposal",
+      open: "Open question",
+      rule: "Rule",
+      component: "Component",
+      proposalPrefix: "Proposal ",
+      missingDef: "ID not found in source",
+      missingComponent: "Component not found in design profile",
+      unimplementedAction: "Action not implemented in prototype: ",
+      changedFrom: "Previous: ",
+      parenOpen: " (",
+      parenClose: ")",
+      listSep: ", "
+    }
+  };
+  var rawLang = String(D.language || "zh-CN").trim().replace(/_/g, "-");
+  var locale = /^zh(?:-|$)/i.test(rawLang) ? "zh-CN" : "en";
+  var L = Object.assign({}, LOCALES[locale], D.labels || {});
+  var KIND = { proposal: L.proposal, open: L.open, rule: L.rule, component: L.component };
+  var activeBadge = null, dialogOpen = false, dialogTrigger = null;
 
   function esc(v) {
     return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
+  }
+  function escSel(v) {
+    return String(v).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+  }
+  function formatTime(date) {
+    var opts = { timeZone: D.timezone, dateStyle: "medium", timeStyle: "short" };
+    try {
+      return new Intl.DateTimeFormat(rawLang || locale, opts).format(date);
+    } catch (e) {
+      return new Intl.DateTimeFormat(locale, opts).format(date);
+    }
+  }
+  function themeLabel(k, t) {
+    var lbl = t && t.label;
+    if (typeof lbl === "string") return lbl;
+    if (lbl && typeof lbl === "object") {
+      return lbl[rawLang] || lbl[locale] || lbl.en || lbl["zh-CN"] || k;
+    }
+    return k;
   }
   function role() { return D.roles.filter(function (r) { return r.id === S.role; })[0] || D.roles[0]; }
   function visible() {
@@ -116,6 +200,43 @@ body:not(.p-components-on) .p-badge.component { display: none; }
   }
   function hasWorst() { return !!(D.worst_case && D.worst_case.data); }
   function inNav(p) { return p.nav !== false; }
+  function captureTrigger(el) {
+    if (!el || el === document.body || el === document.documentElement) return null;
+    var main = document.getElementById("p-main");
+    var info = { el: el, inMain: !!(main && main.contains(el)), selector: null, index: 0 };
+    if (info.inMain) {
+      var tag = el.tagName.toLowerCase();
+      if (el.id) {
+        info.selector = "#" + escSel(el.id);
+      } else if (el.hasAttribute("data-action")) {
+        var sel = tag + '[data-action="' + escSel(el.getAttribute("data-action")) + '"]';
+        if (el.hasAttribute("data-id")) sel += '[data-id="' + escSel(el.getAttribute("data-id")) + '"]';
+        info.selector = sel;
+      } else if (el.hasAttribute("data-go")) {
+        info.selector = tag + '[data-go="' + escSel(el.getAttribute("data-go")) + '"]';
+      } else {
+        info.selector = tag;
+      }
+      var matches = main.querySelectorAll(info.selector);
+      for (var i = 0; i < matches.length; i++) {
+        if (matches[i] === el) { info.index = i; break; }
+      }
+    }
+    return info;
+  }
+  function restoreTrigger(info) {
+    if (!info) return;
+    if (info.el && info.el.isConnected && typeof info.el.focus === "function") {
+      info.el.focus();
+      return;
+    }
+    if (info.inMain && info.selector) {
+      var main = document.getElementById("p-main");
+      var matches = main ? main.querySelectorAll(info.selector) : [];
+      var target = matches[info.index] || matches[0];
+      if (target && typeof target.focus === "function") target.focus();
+    }
+  }
   function ctx() {
     return {
       data: S.data, role: role(), now: S.now, rules: Proto.rules, scenario: S.scenario, content: S.content, esc: esc,
@@ -143,60 +264,75 @@ body:not(.p-components-on) .p-badge.component { display: none; }
       ef = typeof ef === "string" ? { text: ef } : ef;
       return "<li" + (ef.open ? ' class="p-pending p-review-only"' : "") + attrs(ef) + ">" + esc(ef.text) + "</li>";
     }).join("");
-    var btn = Object.assign({ text: "确认" }, opt.confirm);
+    var btn = Object.assign({ text: L.confirm }, opt.confirm);
     return '<form class="p-confirm" data-action="' + esc(name) + '"' + dattrs +
       (opt.component ? ' data-component="' + esc(opt.component) + '"' : "") + ">" +
       '<h2 class="p-h"' + attrs(opt) + ">" + esc(opt.title) + "</h2>" + (opt.body || "") +
       (changes ? '<table class="p-table p-changes"><tbody>' + changes + "</tbody></table>" : "") +
       (effects ? '<ul class="p-effects">' + effects + "</ul>" : "") +
       '<div class="p-row"><button class="p-btn ' + (opt.danger ? "danger" : "primary") + '"' + attrs(btn) + ">" + esc(btn.text) + "</button>" +
-      '<button type="button" class="p-btn" data-p-close>返回</button></div></form>';
+      '<button type="button" class="p-btn" data-p-close>' + esc(L.back) + "</button></div></form>";
   }
   function applyTheme() {
     var t = D.themes[S.theme] || D.themes[Object.keys(D.themes)[0]];
     ["success"].forEach(function (k) { if (!(k in t)) document.documentElement.style.removeProperty("--" + k); });
     Object.keys(t).forEach(function (k) { if (k !== "label") document.documentElement.style.setProperty("--" + k, t[k]); });
+    document.documentElement.style.setProperty("--p-changed-prefix", JSON.stringify(L.changedFrom));
   }
   function option(value, label, current) {
     return '<option value="' + esc(value) + '"' + (value === current ? " selected" : "") + ">" + esc(label) + "</option>";
   }
   function bar() {
     var sc = D.scenarios.map(function (s) {
-      return option(s.id, s.label + (s.acceptance && s.acceptance.length ? "（" + s.acceptance.join("、") + "）" : ""), S.scenario.id);
+      return option(s.id, s.label + (s.acceptance && s.acceptance.length ? L.parenOpen + s.acceptance.join(L.listSep) + L.parenClose : ""), S.scenario.id);
     }).join("");
     var ro = D.roles.map(function (r) { return option(r.id, r.label, S.role); }).join("");
-    var th = Object.keys(D.themes).map(function (k) { return option(k, D.themes[k].label || k, S.theme); }).join("");
+    var th = Object.keys(D.themes).map(function (k) { return option(k, themeLabel(k, D.themes[k]), S.theme); }).join("");
     var seg = hasWorst()
-      ? '<span class="p-seg" role="group" aria-label="内容数据" title="切换正常演示数据与最坏情况边界数据">' +
-          '<button type="button" data-bar-content="demo" aria-pressed="' + (S.content !== "worst") + '">演示数据</button>' +
-          '<button type="button" data-bar-content="worst" aria-pressed="' + (S.content === "worst") + '">最坏情况</button>' +
+      ? '<span class="p-seg" role="group" aria-label="' + esc(L.contentData) + '" title="' + esc(L.contentSwitchTitle) + '">' +
+          '<button type="button" data-bar-content="demo" aria-pressed="' + (S.content !== "worst") + '">' + esc(L.demoData) + "</button>" +
+          '<button type="button" data-bar-content="worst" aria-pressed="' + (S.content === "worst") + '">' + esc(L.worstCase) + "</button>" +
         "</span>"
       : "";
+    var designNote = D.design
+      ? esc(L.designPrefix) + esc(D.design.name) + (D.design.version ? " " + esc(D.design.version) : "") + esc(L.designSuffix)
+      : "";
     document.getElementById("p-bar").innerHTML =
-      '<span class="p-tag-review">评审原型 · 示例数据为虚构' +
-      (D.design ? " · 按《" + esc(D.design.name) + (D.design.version ? " " + esc(D.design.version) : "") + "》" : "") + "</span>" +
-      '<label>场景 <select data-bar="scenario">' + sc + "</select></label>" +
-      '<label>角色 <select data-bar="role">' + ro + "</select></label>" +
+      '<span class="p-tag-review">' + esc(L.reviewTag) + designNote + "</span>" +
+      "<label>" + esc(L.scenario) + ' <select data-bar="scenario">' + sc + "</select></label>" +
+      "<label>" + esc(L.role) + ' <select data-bar="role">' + ro + "</select></label>" +
       seg +
-      '<label>主题 <select data-bar="theme">' + th + "</select></label>" +
-      '<label><input type="checkbox" data-bar="review"' + (S.review ? " checked" : "") + "> 标注</label>" +
-      (D.design ? '<label><input type="checkbox" data-bar="components"' + (S.components ? " checked" : "") + "> 组件名</label>" : "") +
-      "<span>当前时间 " + esc(new Intl.DateTimeFormat(D.language, { timeZone: D.timezone, dateStyle: "medium", timeStyle: "short" }).format(S.now)) +
-      "（" + esc(D.timezone) + "）</span>";
+      "<label>" + esc(L.theme) + ' <select data-bar="theme">' + th + "</select></label>" +
+      '<label><input type="checkbox" data-bar="review"' + (S.review ? " checked" : "") + "> " + esc(L.annotations) + "</label>" +
+      (D.design ? '<label><input type="checkbox" data-bar="components"' + (S.components ? " checked" : "") + "> " + esc(L.components) + "</label>" : "") +
+      "<span>" + esc(L.currentTime) + " " + esc(formatTime(S.now)) + esc(L.parenOpen) + esc(D.timezone) + esc(L.parenClose) + "</span>";
+  }
+  function placeBadge(el, b) {
+    if (/^(BUTTON|A|INPUT|SELECT|TEXTAREA|LABEL|SUMMARY|IMG|HR|BR)$/.test(el.tagName)) {
+      var anchor = el.__badgeAnchor || el;
+      anchor.insertAdjacentElement("afterend", b);
+      el.__badgeAnchor = b;
+    } else {
+      el.appendChild(b);
+    }
   }
   function decorate(root) {
     ["proposal", "open", "rule"].forEach(function (k) {
       root.querySelectorAll("[data-" + k + "]").forEach(function (el) {
+        if (el.tagName === "OPTION") return;
         var done = el.__badged || (el.__badged = {});
         el.getAttribute("data-" + k).split(/\s+/).filter(Boolean).forEach(function (id) {
           if (done[id]) return;  // the same ID as proposal and rule gets one badge
           done[id] = true;
-          var b = document.createElement("span");
+          var b = document.createElement("button");
+          b.type = "button";
           b.className = "p-badge " + k;
-          b.textContent = (k === "proposal" ? "建议 " : "") + id;
+          b.textContent = (k === "proposal" ? L.proposalPrefix : "") + id;
           b.setAttribute("data-def", id);
-          b.title = KIND[k] + " · " + id + "\n" + (D.defs[id] || "来源中未找到该编号");
-          el.appendChild(b);
+          b.setAttribute("data-kind", k);
+          b.setAttribute("aria-expanded", "false");
+          b.title = KIND[k] + " · " + id + "\n" + (D.defs[id] || L.missingDef);
+          placeBadge(el, b);
         });
       });
     });
@@ -208,24 +344,41 @@ body:not(.p-components-on) .p-badge.component { display: none; }
       s.id = "p-reason-" + (++reasons);
       s.textContent = el.getAttribute("data-disabled-reason");
       el.setAttribute("aria-describedby", s.id);
-      el.insertAdjacentElement("afterend", s);
+      (el.__badgeAnchor || el).insertAdjacentElement("afterend", s);
     });
     if (D.design) root.querySelectorAll("[data-component]").forEach(function (el) {
-      if (el.__comp) return;
+      if (el.__comp || el.tagName === "OPTION") return;
       el.__comp = true;
       var name = el.getAttribute("data-component"), def = Object.prototype.hasOwnProperty.call(D.design.components, name) ? D.design.components[name] : null;
-      var b = document.createElement("span");
+      var b = document.createElement("button");
+      b.type = "button";
       b.className = "p-badge component";
       b.textContent = name;
-      b.title = "组件 · " + name + "\n" + (def ? def.rule || "" : "规范中没有该组件");
+      b.setAttribute("data-component-def", name);
+      b.setAttribute("aria-expanded", "false");
+      b.title = KIND.component + " · " + name + "\n" + (def ? def.rule || "" : L.missingComponent);
       if (/^(TABLE|UL|OL|SELECT|INPUT|TEXTAREA|IMG|HR|BR)$/.test(el.tagName)) el.insertAdjacentElement("beforebegin", b);
+      else if (/^(BUTTON|A|LABEL|SUMMARY)$/.test(el.tagName)) placeBadge(el, b);
       else if (/^(THEAD|TBODY|TR)$/.test(el.tagName)) (el.querySelector("th,td") || el).appendChild(b);
       else if (el.tagName === "FORM") (el.querySelector(".p-h") || el).appendChild(b);
       else el.appendChild(b);
     });
   }
+  function closePopover(restoreFocus) {
+    var pop = document.getElementById("p-pop");
+    var prev = activeBadge;
+    pop.hidden = true;
+    if (prev) prev.setAttribute("aria-expanded", "false");
+    activeBadge = null;
+    if (restoreFocus && prev && prev.isConnected) prev.focus();
+  }
+  function closeDialog() {
+    S.dialog = null;
+    S.flash = null;
+    render();
+  }
   function render() {
-    document.getElementById("p-pop").hidden = true;  // its badge is about to be replaced
+    closePopover(false);  // its badge is about to be replaced
     applyTheme();
     document.body.classList.toggle("p-review-off", !S.review);
     document.body.classList.toggle("p-components-on", S.components);
@@ -241,22 +394,42 @@ body:not(.p-components-on) .p-badge.component { display: none; }
     }).join("");
     var page = vis.filter(function (p) { return p.id === S.page; })[0];
     var worstNote = S.content === "worst" && hasWorst()
-      ? '<div class="p-worst-banner p-review-only">最坏情况数据：' +
-          esc(D.worst_case.note || "当前展示高压力边界内容，用于检查换行、截断、空值与滚动布局") + "</div>"
+      ? '<div class="p-worst-banner p-review-only">' + esc(L.worstCasePrefix) +
+          esc(D.worst_case.note || L.worstCaseDefaultNote) + "</div>"
       : "";
     var flash = S.flash ? '<div class="p-flash ' + esc(S.flash.kind) + '"' + attrs(S.flash) + ">" + esc(S.flash.text) + "</div>" : "";
-    var html = worstNote + (S.dialog ? "" : flash) + (page ? page.render(ctx()) : '<div class="p-empty">当前角色没有可见页面</div>');
-    if (S.dialog) html += '<div class="p-dialog"><div>' + flash + S.dialog + "</div></div>";  // keep the message visible above the overlay
+    var html = worstNote + (S.dialog ? "" : flash) + (page ? page.render(ctx()) : '<div class="p-empty">' + esc(L.emptyPages) + "</div>");
+    if (S.dialog) html += '<div class="p-dialog"><div role="dialog" aria-modal="true" tabindex="-1">' + flash + S.dialog + "</div></div>";  // keep the message visible above the overlay
     var main = document.getElementById("p-main");
     main.innerHTML = html;
     decorate(document.getElementById("p-nav"));
     decorate(main);
+    var wasOpen = dialogOpen;
+    dialogOpen = !!S.dialog;
+    if (dialogOpen) {
+      var dlg = main.querySelector('[role="dialog"]');
+      if (dlg) {
+        var heading = dlg.querySelector(".p-h");
+        if (heading) {
+          if (!heading.id) heading.id = "p-dialog-title";
+          dlg.setAttribute("aria-labelledby", heading.id);
+        }
+        if (!wasOpen) {
+          var focusable = dlg.querySelector('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+          (focusable || dlg).focus();
+        }
+      }
+    } else if (wasOpen) {
+      var trigger = dialogTrigger;
+      dialogTrigger = null;
+      restoreTrigger(trigger);
+    }
   }
   function load(id) {
     var sc = D.scenarios.filter(function (s) { return s.id === id; })[0] || D.scenarios[0];
     S.scenario = sc; S.role = sc.role || D.roles[0].id; S.now = new Date(sc.now || Date.now());
     S.content = "demo";
-    S.data = JSON.parse(JSON.stringify(sc.data || {})); S.flash = null; S.dialog = null;
+    S.data = JSON.parse(JSON.stringify(sc.data || {})); S.flash = null; S.dialog = null; dialogTrigger = null;
     if (sc.page) S.page = sc.page;
     render();
   }
@@ -264,36 +437,90 @@ body:not(.p-components-on) .p-badge.component { display: none; }
     if (mode !== "worst" || !hasWorst()) mode = "demo";
     S.content = mode;
     S.data = JSON.parse(JSON.stringify(mode === "worst" ? D.worst_case.data : (S.scenario && S.scenario.data) || {}));
-    S.flash = null; S.dialog = null;
+    S.flash = null; S.dialog = null; dialogTrigger = null;
     render();
   }
   function popover(badge) {
-    var pop = document.getElementById("p-pop"), r = badge.getBoundingClientRect(), id = badge.getAttribute("data-def");
-    pop.innerHTML = "<strong>" + esc(id) + "</strong><br>" + esc(D.defs[id] || "来源中未找到该编号");
-    pop.style.left = Math.min(r.left, innerWidth - 380) + "px";
-    pop.style.top = (r.bottom + 6) + "px";
+    var pop = document.getElementById("p-pop");
+    if (activeBadge && activeBadge !== badge) activeBadge.setAttribute("aria-expanded", "false");
+    activeBadge = badge;
+    badge.setAttribute("aria-expanded", "true");
+    var comp = badge.getAttribute("data-component-def");
+    if (comp != null) {
+      var def = D.design && Object.prototype.hasOwnProperty.call(D.design.components, comp) ? D.design.components[comp] : null;
+      pop.innerHTML = "<strong>" + esc(KIND.component + " · " + comp) + "</strong><br>" + esc(def ? def.rule || "" : L.missingComponent);
+    } else {
+      var id = badge.getAttribute("data-def");
+      var kind = badge.getAttribute("data-kind");
+      var prefix = kind && KIND[kind] ? KIND[kind] + " · " : "";
+      pop.innerHTML = "<strong>" + esc(prefix + id) + "</strong><br>" + esc(D.defs[id] || L.missingDef);
+    }
+    var margin = 8, gap = 6;
+    var vw = document.documentElement.clientWidth || window.innerWidth;
+    var vh = document.documentElement.clientHeight || window.innerHeight;
+    pop.style.maxWidth = Math.max(0, Math.min(360, vw - margin * 2)) + "px";
+    pop.style.visibility = "hidden";
+    pop.style.left = margin + "px";
+    pop.style.top = margin + "px";
     pop.hidden = false;
+    var pr = pop.getBoundingClientRect();
+    var r = badge.getBoundingClientRect();
+    var left = Math.max(margin, Math.min(r.left, vw - pr.width - margin));
+    var belowTop = r.bottom + gap;
+    var aboveTop = r.top - pr.height - gap;
+    var top;
+    if (belowTop + pr.height <= vh - margin) {
+      top = belowTop;
+    } else if (aboveTop >= margin) {
+      top = aboveTop;
+    } else {
+      top = (vh - r.bottom >= r.top)
+        ? Math.max(margin, Math.min(belowTop, vh - pr.height - margin))
+        : Math.max(margin, Math.min(aboveTop, vh - pr.height - margin));
+    }
+    pop.style.left = Math.round(left) + "px";
+    pop.style.top = Math.round(top) + "px";
+    pop.style.visibility = "";
   }
   function run(name, el, extra) {
     var fn = actions[name];
-    if (!fn) { S.flash = { text: "原型未实现动作：" + name, kind: "error" }; return render(); }
+    if (!fn) { S.flash = { text: L.unimplementedAction + name, kind: "error" }; return render(); }
+    var pendingTrigger = !S.dialog ? captureTrigger(el || document.activeElement) : null;
     S.flash = null;  // a new action replaces the previous message
     fn(ctx(), Object.assign({}, el.dataset, extra || {}), el);
+    if (S.dialog && !dialogTrigger && pendingTrigger) dialogTrigger = pendingTrigger;
     render();
   }
 
   document.addEventListener("click", function (e) {
     var pop = document.getElementById("p-pop");
-    var badge = e.target.closest(".p-badge.open");
-    if (badge) { e.preventDefault(); e.stopPropagation(); return popover(badge); }
-    pop.hidden = true;
+    var badge = e.target.closest(".p-badge");
+    if (badge) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!pop.hidden && activeBadge === badge) { closePopover(false); return; }
+      return popover(badge);
+    }
+    if (!e.target.closest("#p-pop")) closePopover(false);
     var modeBtn = e.target.closest("[data-bar-content]");
     if (modeBtn) { e.preventDefault(); return setContent(modeBtn.getAttribute("data-bar-content")); }
-    if (e.target.closest("[data-p-close]")) { S.dialog = null; S.flash = null; return render(); }
+    if (S.dialog && e.target.classList && e.target.classList.contains("p-dialog")) { e.preventDefault(); return closeDialog(); }
+    if (e.target.closest("[data-p-close]")) { e.preventDefault(); return closeDialog(); }
     var go = e.target.closest("[data-go]");
-    if (go) { S.page = go.getAttribute("data-go"); S.flash = null; S.dialog = null; return render(); }
+    if (go) { S.page = go.getAttribute("data-go"); S.flash = null; S.dialog = null; dialogTrigger = null; return render(); }
     var act = e.target.closest("button[data-action], a[data-action]");
     if (act && !act.disabled) { e.preventDefault(); run(act.getAttribute("data-action"), act); }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    var pop = document.getElementById("p-pop");
+    if (pop && !pop.hidden) {
+      e.preventDefault();
+      closePopover(true);
+    } else if (S.dialog) {
+      e.preventDefault();
+      closeDialog();
+    }
   });
   document.addEventListener("submit", function (e) {
     var form = e.target.closest("form[data-action]");
@@ -311,7 +538,7 @@ body:not(.p-components-on) .p-badge.component { display: none; }
       return;
     }
     if (k === "scenario") return load(e.target.value);
-    if (k === "role") { S.role = e.target.value; S.flash = null; S.dialog = null; }
+    if (k === "role") { S.role = e.target.value; S.flash = null; S.dialog = null; dialogTrigger = null; }
     if (k === "theme") S.theme = e.target.value;
     if (k === "review") S.review = e.target.checked;
     if (k === "components") S.components = e.target.checked;

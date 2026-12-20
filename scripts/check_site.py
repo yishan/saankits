@@ -6,6 +6,7 @@ from urllib.parse import unquote, urlsplit
 from collections import Counter
 import html
 import importlib.util
+import json
 import re
 import tempfile
 
@@ -113,6 +114,15 @@ def main():
     # Verify every skill's SKILL.md version matches its English/Chinese pages and homepage badges
     home_en = (SITE / 'index.html').read_text(encoding='utf-8')
     home_zh = (SITE / 'zh' / 'index.html').read_text(encoding='utf-8')
+    plugin = json.loads((ROOT / '.claude-plugin/plugin.json').read_text(encoding='utf-8'))
+    version = 'v' + plugin['version']
+    tags = 'https://github.com/yishan/saankits/releases/tag/'
+    for lang, home, href in (('', home_en, 'releases/'), ('zh', home_zh, '../releases/zh/')):
+        release = SITE / 'releases' / lang / 'index.html'
+        assert f'href="{href}">{version} ·' in home, f'{lang}: expected overview link to {version}'
+        assert f'<h1>Saan Kits {version}</h1>' in release.read_text(encoding='utf-8'), release
+        assert f'{tags}saankits/{version}' in pages[release].links, f'{release}: incorrect GitHub release'
+    print('PASS: overview and release notes match the collection version')
     for skill_dir in sorted((ROOT / 'skills').glob('saan-*')):
         short = skill_dir.name.removeprefix('saan-')
         skill_md = (skill_dir / 'SKILL.md').read_text(encoding='utf-8')
@@ -124,6 +134,12 @@ def main():
             page_text = page_path.read_text(encoding='utf-8')
             pm = re.search(r'<span class="skill-version">(v[\d.]+)</span>', page_text)
             assert pm and pm[1] == expected, f'{page_path}: expected {expected}, found {pm[1] if pm else None}'
+            if 'release' in pages[page_path].ids:
+                skill_tag = f'{tags}{skill_dir.name}/{expected}'
+                assert skill_tag in pages[page_path].links, f'{page_path}: missing {skill_tag}'
+                release = pages[SITE / 'releases' / lang / 'index.html']
+                if short in release.ids:
+                    assert skill_tag in release.links, f'{release.path}: missing {skill_tag}'
         for home_path, home_text, href in (
             (SITE / 'index.html', home_en, f'href="{short}/"'),
             (SITE / 'zh' / 'index.html', home_zh, f'href="../{short}/zh/"'),

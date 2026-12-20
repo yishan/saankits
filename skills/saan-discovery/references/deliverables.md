@@ -30,7 +30,7 @@ Use these sections where relevant. Concise tables may combine fields without los
 
 ### Source and claim ledger
 
-Use stable identifiers such as S1 for a source and F1 for a consequential claim. Not every sentence needs a separate ID. Each important claim should be traceable without searching a whole transcript.
+Reuse the project's identifiers, including existing system findings (`X-NN`) and questions (`Q-NN` or `OQ-*`). Keep the original locator and scope. For a new numbered brief use `S-NN` for sources, `D-NN` for research notes, `I-NN` for inferences and `Q-NN` for open questions. Continue the existing sequence without reusing resolved IDs. A short chat needs no new ledger.
 
 `Claim ID | statement | category | source + locator | evidence status | scope/limit`
 

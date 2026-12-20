@@ -25,7 +25,7 @@ If the user changes the type, retain earlier facts and reframe only affected que
 
 1. Read known material. State the current understanding in a few lines: research type, intended decision, relevant participants, and what is already known.
 2. Suggest a short outline for this round. For example, start a ToC case with context → last attempt → friction; start an enterprise case with a concrete business → its handoffs → the consequential rules. Leave later topics as proposed.
-3. Ask only the unresolved choice needed to start. If type is unknown, settle that before requesting a detailed outline decision. If the user already selected a topic, begin there. Use the host's interactive question UI when available; otherwise ask a concise plain-text question. Do not depend on a particular UI tool.
+3. Ask only the unresolved choice needed to start. If the type is unclear but the next question works across types, proceed. For genuine planning choices use the host's interactive question UI when available, otherwise use concise text. If the tool forces a leading default for a factual question, use open text instead.
 4. Distinguish a research-planning choice from a factual interview question. A recommended next topic is helpful; a recommended answer about the customer's actual behavior is leading.
 
 The outline is adjustable. It is neither a commitment to complete every topic nor a set of blanks to fill with guesses. If the user asks only for a proposed structure, show it and stop at that scope.
@@ -47,6 +47,6 @@ Maintain a short session state in the working brief when one is saved:
 
 `type and participants | agreed decision/scope | interaction mode | active topic | covered/open/deferred topics | next unresolved question`
 
-Keep source and question IDs stable. On resume, acknowledge the active topic and ask only its unresolved question. Do not repeat an answered setup questionnaire. A change from interactive to direct output changes the delivery mode, not the evidence status.
+Keep source and question IDs stable. On resume, first apply any new evidence or change of audience. Only ask a remaining question if this user can answer it and wants dialogue. A change from interactive to direct output changes the delivery mode, not the evidence status.
 
 For a one-shot guide or synthesis, use the same type-specific emphasis, produce the requested artifact, and record assumptions or gaps. An interactive default must not block an explicit direct-output request.

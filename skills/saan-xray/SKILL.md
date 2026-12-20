@@ -1,9 +1,9 @@
 ---
 name: saan-xray
-description: "Walk through an existing live system (via browser or Computer Use), codebase, or UI screenshots to produce an easy-to-read System Overview Briefing and on-demand As-Is module specifications. Use when onboarding to an unfamiliar project, reverse-engineering an undocumented product before a redesign or migration, or auditing how UI and code actually behave. For customer research and interview guides, prefer saan-discovery; for writing target To-Be requirements, prefer saan-prd-writing. Triggers on: understand this system, onboard to a project, legacy system, reverse-engineer, as-is spec, current-state analysis, walk through the app, explain this codebase in business terms, 系统摸底, 存量系统梳理, 现状梳理, 代码逆向业务说明, 项目全景简报, 现状规格提取, 接手项目, 老系统."
+description: "Inspect an existing application, repository or UI snapshot to explain current behavior. Trace a disputed rule, brief a new owner or extract an As-Is module specification before a change. Prefer saan-inquiry for deciding what problem to solve, saan-discovery for field practice and saan-prd-writing for target requirements. Triggers on: understand this system, onboard to a project, legacy system, reverse-engineer, as-is spec, current-state analysis, walk through the app, explain this codebase in business terms, 系统摸底, 存量系统梳理, 现状梳理, 核实现有逻辑, 代码逆向业务说明, 项目全景简报, 现状规格提取, 接手项目, 老系统."
 metadata:
   author: Yishan
-  version: "0.1.1"
+  version: "0.2.0"
 ---
 
 # Saan X-Ray
@@ -12,29 +12,33 @@ Help the user quickly understand what an existing system or project actually doe
 
 ## Start with scope, evidence sources, and safety mode
 
-Identify which sources are available before exploring:
+Start with the user's question and any earlier findings. Check accessible sources before asking the user to describe the system:
 
 - **Live system (browser or Computer Use):** URL or window, current account/role, and environment (production, staging, local).
 - **Static visuals:** Screenshots, screen recordings, or existing prototypes.
 - **Codebase or API:** Routes, views/pages, domain models, state enums, permissions, background jobs, and API schemas.
 
+If the target is clear, begin read-only. For broad onboarding, state a reasonable starting scope and follow a representative journey. Ask one focused question only when the answer changes the target or safe scope, e.g. which of two installations is being replaced. If nothing inspectable is available, request the smallest useful input (a redacted screen, route or file) and say what it would let you check. Never invent a tour or ask for credentials.
+
 When operating a live system through a browser or Computer Use tool, enforce an explicit **Safety Mode**:
 
-1. **`Observe-only` (default):** Navigate menus, tabs, list views, filters, search, detail pages, and read-only modals/drawers. Open "Create" or "Edit" forms only to read fields and defaults, then cancel/close. **Never click mutating or external-effect actions** (`Save`, `Submit`, `Delete`, `Approve`, `Reject`, `Pay`, `Send`, `Reset`, `Publish`, or bulk actions) unless the user explicitly authorizes sandbox testing.
-2. **`Sandbox / Test-walk` (requires explicit user confirmation of a test environment or test account):** Permitted to create clearly prefixed test records (e.g., `XRAY-TEST-*`), submit empty/boundary inputs to observe validation messages, and walk status transitions. Stop immediately if an action reaches a real payment, external notification, or destructive confirmation gate.
+1. **`Observe-only` (default):** Use read-only navigation, lists, filters and details. Inspect forms only if opening and closing them is safe. Skip actions that might create a draft, autosave, acknowledge a task, submit, approve, delete, pay, send or otherwise change state. Use source or existing records instead. Apply the same boundary to APIs and scripts.
+2. **`Sandbox / Test-walk`:** Require both a confirmed isolated test environment and explicit permission for the intended test. A test account alone is insufficient. Use clearly prefixed test records (e.g., `XRAY-TEST-*`) for authorized validation and transitions. Stop before any real payment, external notification or destructive action.
 
 Read [Exploration playbook](references/exploration-playbook.md) when planning a UI walk, codebase pass, or hybrid cross-check.
 
-## Deliver in two progressive passes
+## Match the answer to the scope
 
-Do not dump raw file trees, framework boilerplate, or a 50-page specification on the first turn. Default to **Pass 1 (System Overview Briefing)** so the user gets a clear mental model in minutes, then expand into **Pass 2 (As-Is Module Specification or Handoffs)** on request.
+**A specific question about current behavior:** answer it directly. Trace one business object from the visible cue to the condition and resulting record. Look for another way to reach the same state or an exception that would change the answer. Lead with what the user can conclude, cite the decisive evidence and identify the smallest remaining check. Skip the full templates for a short answer.
+
+**An overview or specification:** use the two passes below. Go straight to Pass 2 with a short context header for a requested screen, flow or module breakdown. Treat the budgets as guides. If only one path is visible, leave the rest open.
 
 | Pass | Default scope & budget | Read |
 |---|---|---|
 | **Pass 1: System Overview Briefing** *(default first output)* | Concise product-language briefing: 1-paragraph identity, ≤4 role groups, ≤6 top-level modules (`Module → Function`), 2–4 core user journeys, ≤5 core business objects with lifecycles, UI/code discrepancies, and blind spots | [Briefing and As-Is templates](references/briefing-and-asis-templates.md) |
 | **Pass 2: As-Is Module Deep Dive** *(when requested or scoped to one feature)* | Screen regions, field inventory (type, required, default/source, validation), explicit state transition table (`current state × trigger/actor/condition → target state`), permissions, and open questions aligned with `saan-prd-writing` | [Briefing and As-Is templates](references/briefing-and-asis-templates.md), [Exploration playbook](references/exploration-playbook.md) |
 
-If the user explicitly asks to inspect only one screen, one flow, or one module from the start, deliver a focused Pass 2 breakdown for that scope plus a brief context header.
+**A guided walk or follow-up:** at a useful stopping point, show the finding that changes the next step. If there is a real choice of direction, recommend a path with a reason and let the user steer. Continue independent read-only checks within scope. On new evidence, update only affected claims and name the uncertainty that remains. Do not restart the overview.
 
 ## Translate implementation into business behavior
 
@@ -52,16 +56,16 @@ Whether reading UI or code, express findings in **user, business, and domain ter
 
 Never invent business rules, validation order, background timers, or permission boundaries to make the system look complete. Tag nontrivial claims with their evidence basis:
 
-- **`[Observed-UI]`:** Directly seen on a live screen, DOM state, network response during a walk, or supplied screenshot (cite page/route or screenshot name).
-- **`[Observed-Code]`:** Directly verified in route definitions, components, domain models, validators, or tests (cite `path:line` or symbol).
+- **`[Observed-UI]`:** Directly seen on a live screen, DOM, captured page, response during a walk or screenshot. Cite the source and distinguish snapshots from live observations. A displayed option proves visibility in that view only.
+- **`[Observed-Code]`:** Verified in an implementation, binding, validator or test (cite `path:line` or symbol). State what the inspected code checks or writes. Comments describe intent. A code path alone cannot establish deployment, execution or a specific transaction's outcome.
 - **`[Inferred]`:** Deduced from partial clues—such as status values in a filter dropdown that were never triggered, or a field name suggesting a rule—requiring confirmation.
 - **`[Unobserved]`:** Outside the current account's permissions, hidden in an unvisited service, or dependent on offline/human processes.
 
-When UI and code disagree, report both rather than silently choosing one.
+Keep runtime records and stakeholder accounts attributed in plain language with environment, role, version and case where known. Do not relabel either as direct UI or code observations. Check record identity before joining sources. Without a matching identifier, describe what the sample shows and leave the specific case unmatched. For apparent conflicts, preserve both accounts and explain what observation would distinguish them.
 
 ## Connect cleanly to downstream skills
 
-At the end of an Overview Briefing or Module Deep Dive, offer the most useful next step based on the user's goal:
+When a next step would help, select one that fits the user's goal. Carry forward existing source and question IDs (including `Q-NN` or `OQ-*`), the supported finding, the unresolved part and what would settle it. Keep inspectable implementation gaps here. Route only questions about real practice or intent to people.
 
 - **To plan a redesign, v2, or scoped feature change (`saan-prd-writing`):** Hand off the As-Is module breakdown, object state lifecycle, terminology mapping, and `[Inferred]` / `[Unobserved]` open decisions as the baseline for a `change` or `specification` document.
 - **To visualize architecture, swimlanes, data models, or state machines (`saan-diagram` / `saan-mermaid`):** Turn the module map, cross-role flow, entity relationships, or state lifecycle into a diagram spec or Mermaid chart. Keep `[Inferred]` paths distinct from confirmed flows.

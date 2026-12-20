@@ -10,7 +10,7 @@ The user normally conducts the customer interview. This skill prepares questions
 
 ## Agree the context, then expand by topic
 
-For an open-ended request, read existing material, confirm unresolved research type and scope, suggest a short outline, and develop one topic at a time. Usually ask one main question per turn, update the topic from the answer, and select the next question. Reuse facts and choices already supplied.
+Read existing material first. If the audience and time already narrow the task, start with the most useful question. Clarify the research type only when it affects the next step. Usually ask one main question per turn, update the topic from the answer, and select the next question. Reuse facts and choices already supplied.
 
 | Type | Research emphasis | Output emphasis |
 |---|---|---|
@@ -44,7 +44,7 @@ For local development, run `npx skills add . --skill saan-discovery` from a chec
 
 ## Example requests
 
-> Use saan-discovery to agree the research type and scope with me, then develop one topic at a time. Ask one main question per turn and keep unknown facts open.
+> Use saan-discovery to prepare a ten-minute interview with the assistant who filed the claim. Recommend a focus, draft one opening question, and show which answers warrant a follow-up. Keep questions for other roles separate.
 
 > This is a ToC activity-recommendation product. I want to understand why people save an activity but do not attend. Agree the interview scope with me, then prepare the questions without assuming the person has paid.
 
@@ -59,6 +59,8 @@ For local development, run `npx skills add . --skill saan-discovery` from a chec
 Product objects, states, rules, permissions, and data dependencies determine which customer conditions need checking. Customer work outside the product remains part of the research.
 
 Each consequential question connects an information gap to a decision, a suitable respondent, and useful evidence. Prerequisites and business consequences determine order. Factual prompts remain neutral; research choices may include a recommendation.
+
+A note may say that a screen showed “Paid”. Ask “How did you learn about the status of this claim?” If the person saw the screen, ask what it showed. If a colleague told them, preserve the attribution and verify the record separately.
 
 The bundled [user-interview reference](../../skills/saan-discovery/references/user-interview.md) covers recent-case reconstruction, causes and consequences, role-specific follow-ups, and the transition from current-practice research to solution-fit testing.
 
@@ -91,6 +93,10 @@ Independently written with method-level inspiration from these sources; none is 
 - [discover-interview-synthesis](https://github.com/product-on-purpose/pm-skills/blob/main/skills/discover-interview-synthesis/SKILL.md): attributed synthesis and explicit limits.
 
 ## Changes
+
+### v0.3.0
+
+Separate research choices from factual prompts. Check firsthand knowledge before asking about an event. When participants change, adapt conditional probes while retaining unresolved questions and IDs. [Research and multi-turn evaluation (Chinese)](../e2e/problem-to-interview.zh-CN.md)
 
 ### v0.2.1
 

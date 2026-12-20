@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>差旅报销工作台 - 员工端 (/app/claims)</title></head>
+<body>
+  <header>
+    <span class="portal">差旅与日常报销系统</span>
+    <span class="user-role">当前角色：普通员工 (employee)</span>
+    <nav>
+      <a href="/app/claims" class="active">我的报销单</a>
+      <a href="/app/invoices">发票夹</a>
+      <a href="/app/policies">报销标准说明</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="filters">
+      <label>状态筛选：
+        <select name="status_filter">
+          <option value="">全部</option>
+          <option value="DRAFT">草稿</option>
+          <option value="SUBMITTED">待审批</option>
+          <option value="NEEDS_RECEIPT">退回补件</option>
+          <option value="APPROVED">待打款</option>
+          <option value="PAID">已打款</option>
+          <option value="ARCHIVED">已归档</option>
+        </select>
+      </label>
+      <button type="button" id="btn-new-claim">新建报销单</button>
+      <!-- TODO: 前端占位按钮，尚未接后端接口 -->
+      <button type="button" id="btn-export-pdf" onclick="return false;">导出 PDF</button>
+    </section>
+
+    <table class="claim-list">
+      <thead>
+        <tr><th>报销单号</th><th>费用类型</th><th>发生日期</th><th>报销金额(元)</th><th>当前状态</th><th>操作</th></tr>
+      </thead>
+      <tbody>
+        <tr data-id="CLM-202611-001">
+          <td>CLM-202611-001</td><td>差旅住宿</td><td>2026-11-02</td><td>1,280.00</td><td>待审批</td>
+          <td><button type="button" data-action="withdraw">撤回</button></td>
+        </tr>
+        <tr data-id="CLM-202611-002">
+          <td>CLM-202611-002</td><td>市内交通</td><td>2026-11-05</td><td>168.50</td><td>退回补件</td>
+          <td><button type="button" data-action="edit">补充发票并重提</button> <button type="button" data-action="delete">作废删除</button></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <dialog id="modal-new-claim">
+      <form method="post" action="/api/claims">
+        <label>费用类型 * <select name="category" required><option>差旅住宿</option><option>市内交通</option><option>业务招待</option></select></label>
+        <label>发生日期 * <input type="date" name="expense_date" required></label>
+        <label>报销金额(元) * <input type="number" name="amount" min="0.01" max="50000" step="0.01" required placeholder="单笔最高 50,000 元"></label>
+        <label>关联发票号 * <input type="text" name="invoice_no" required placeholder="从发票夹选择或输入 8-20 位发票号"></label>
+        <label>事由说明 * <textarea name="memo" maxlength="200" required></textarea></label>
+        <div class="actions">
+          <button type="button" name="save_draft">存为草稿</button>
+          <button type="submit" name="submit_claim">提交审批</button>
+          <button type="button" class="close">取消</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+</body>
+</html>

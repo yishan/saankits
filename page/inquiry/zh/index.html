@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@900&family=JetBrains+Mono:wght@400&display=swap">
 <link rel="stylesheet" href="../../skill-page.css?v=1">
-<link rel="stylesheet" href="../../site.css?v=2">
+<link rel="stylesheet" href="../../site.css?v=3">
 <script src="../../site.js" defer></script>
 <script>
   window.va = window.va || function () { 
@@ -41,7 +41,7 @@
       </details>
     </div>
     </div>
-    <div class="skill-heading"><h1>Saan Inquiry</h1><span class="skill-version">v0.1.1</span></div>
+    <div class="skill-heading"><h1>Saan Inquiry</h1><span class="skill-version">v0.2.0</span><a class="release-link" href="#release">本次更新</a></div>
     <p class="lead">问题还说不清，或几个选择都拿不定主意时，可以从这里开始聊。</p>
     <p>不必先整理好一整套背景。说说发生了什么、哪里让你困惑，它会跟着你的回答追问，或提出一种解释供你修正。信息足够时，就整理已有判断；如果需要先试一试，也会说明之后看什么结果。</p>
     <dl class="intro">
@@ -55,8 +55,8 @@
     <h2 id="moves">对话会跟着你的问题走</h2>
     <ul class="rules">
       <li>缺少的信息会影响判断时，一次问清一个关键问题。</li>
-      <li>一时说不清时，先给一个具体例子或另一种解释，你可以指出哪里不对。</li>
-      <li>遇到可能漏掉的因素，会说明它可能影响什么，再和你一起核对。</li>
+      <li>几个办法都试过却没见效时，先找它们共有的假设，再看哪个事实能检验它。</li>
+      <li>需要取舍时，先给倾向和代价。你补充情况后，它会说明哪些判断随之改变。</li>
       <li>已经足够做决定，或你想先试试时，就整理当前结论和下一步。</li>
     </ul>
     <p class="note">可以随时纠正、跳过、说“不知道”，或要求先给暂定建议，无须填完一份问卷。</p>
@@ -83,12 +83,17 @@
     <p>可以讨论产品想法、团队问题、学习计划和日常选择。客户调研提纲适合用 <a href="../../discovery/zh/">Saan Discovery</a>，需求文档适合用 <a href="../../prd-writing/zh/">Saan PRD Writing</a>；它们都不是必需依赖。</p>
     <p>例如，产品有人试用却少有人继续使用，可以一起梳理可能原因；学习计划总是中断，也可以从最近一次中断的经历聊起。问题会随具体情况变化，无需按固定问卷逐项回答。</p>
   </section>
+  <section aria-labelledby="release">
+    <h2 id="release">v0.2.0 更新说明</h2>
+    <p>已经试过几种办法时，先找它们共有的假设。每次只问一个会改变判断的问题。如果你说“先别问了”，它会直接建议下一步，并说明要观察什么结果。</p>
+    <div class="release-links"><a href="../../releases/zh/#inquiry">查看报销案例</a><a href="https://github.com/yishan/saankits/blob/main/docs/saan-inquiry/README.zh-CN.md">使用指南</a><a href="https://github.com/yishan/saankits/releases/tag/saan-inquiry/v0.2.0">GitHub 发布与下载</a></div>
+  </section>
   <section aria-labelledby="install">
     <h2 id="install">开始使用</h2>
     <p>从 Saan Kits 单独安装 Saan Inquiry：</p>
     <div class="copy-row"><pre id="code-install"><code>npx skills add yishan/saankits --skill saan-inquiry</code></pre><button type="button" class="copy" data-copy="install" aria-label="复制 Saan Inquiry 安装命令" hidden></button></div>
     <p>用自己的话说出眼前的问题：</p>
-    <div class="copy-row"><pre id="code-request"><code>用 saan-inquiry 帮我把这个问题想清楚，看看遗漏了什么，并决定有用的下一步。只追问会影响理解或行动的内容。</code></pre><button type="button" class="copy" data-copy="request" aria-label="复制追问请求" hidden></button></div>
+    <div class="copy-row"><pre id="code-request"><code>用 saan-inquiry 帮我想清楚这件事。先指出最值得检验的假设。需要我补充时，一次只问一个会改变判断的问题。信息够了就给下一步。</code></pre><button type="button" class="copy" data-copy="request" aria-label="复制追问请求" hidden></button></div>
     <p class="note">已有包检查和模拟对话记录，长期使用效果仍需观察。</p>
   </section>
   <footer class="site-footer"><span>Saan Inquiry · <a href="https://yishan.li">Yishan</a> · MIT</span><a href="https://github.com/yishan/saankits/tree/main/skills/saan-inquiry">技能源码</a><a href="https://github.com/yishan/saankits/blob/main/docs/saan-inquiry/README.zh-CN.md">使用指南</a><a href="../../zh/">Saan Kits</a></footer>

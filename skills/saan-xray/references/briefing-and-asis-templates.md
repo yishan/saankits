@@ -1,6 +1,6 @@
 # Briefing and As-Is Specification Templates
 
-Use **Template 1 (Pass 1: System Overview Briefing)** by default so the user can grasp the whole system in a few minutes. Use **Template 2 (Pass 2: As-Is Module Specification)** when the user asks to drill into a specific module, flow, or screen, or when preparing a baseline for `saan-prd-writing`.
+Use **Template 1 (Pass 1: System Overview Briefing)** for broad onboarding. Use **Template 2 (Pass 2: As-Is Module Specification)** for a requested breakdown or change baseline. For a single doubt or a correction, give the narrow answer and evidence directly. Omit unsupported detail. Preserve existing question IDs across passes and use `OQ-*` only for new local questions when no project convention exists.
 
 Follow the user's requested language (or the language of the request). Both English and Chinese structures are provided below.
 
@@ -130,6 +130,6 @@ Use this structure when drilling into a specific module or feature so it can dro
 |---|---|---|---|---|---|
 | FR-ASIS-001 | [Role + action] | [Validation order & rule] | [Record created/updated or preserved on failure] | [Toast/inline error/redirect] | `[Observed-UI]` |
 
-4. **Discrepancies & Open Questions (`OQ-*`):**
-   - [List any UI vs. code conflicts, unspecified validation priorities, or `[Inferred]` / `[Unobserved]` behaviors that must be confirmed before modifying this module.]
+4. **Discrepancies & Open Questions:**
+   - [ID | disputed behavior and sources | affected decision | next read-only check or neutral question for the relevant role | status]
 ```

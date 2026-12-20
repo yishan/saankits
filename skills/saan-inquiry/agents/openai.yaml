@@ -1,4 +1,4 @@
 interface:
   display_name: "Saan Inquiry"
-  short_description: "Clarify problems, examine blind spots, and choose next steps"
-  default_prompt: "Use $saan-inquiry to help me clarify this problem, examine what I may be missing, and decide a useful next step."
+  short_description: "Challenge assumptions and find what would change a decision"
+  default_prompt: "Use $saan-inquiry to challenge my thinking. Start with what we know, ask one question at a time when it changes the decision, and suggest the smallest useful next check."

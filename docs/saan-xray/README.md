@@ -2,9 +2,9 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-X-ray an existing live system (via browser or Computer Use), codebase, or UI screenshots to produce an easy-to-read **System Overview Briefing** first, then drill into **As-Is module specifications** on demand. The [introduction](https://kits.yishan.app/xray/) includes English and Chinese.
+X-ray an existing live system (via browser or Computer Use), codebase, or UI screenshots to answer a specific question, produce a **System Overview Briefing** or extract **As-Is module specifications**. The [introduction](https://kits.yishan.app/xray/) includes English and Chinese.
 
-Skill version: **0.1.0**.
+Skill version: **0.2.0**.
 
 ## When to use it
 
@@ -30,6 +30,12 @@ The canonical instruction entry point is English. Outputs follow the requested l
 
 ## How to start
 
+To verify a single claim, bring the question ID from your earlier work.
+
+> Use saan-xray for Q-17 only. Does “Paid” prove the employee received the money? Compare this employee snapshot with the backend code. Give a short answer and name the next record to inspect.
+
+Start by finding which operations can write the state. For a specific transaction, compare the event with the receipt record. With new material you can request just the change to Q-17.
+
 Ask for a quick overview briefing from a codebase, live URL, or screenshots:
 
 ```text
@@ -50,7 +56,7 @@ Now run Pass 2 of saan-xray on the Room Booking module: extract the screen field
 
 ## What to expect
 
-1. **Safety first on live systems:** Defaults to **`Observe-only`** (navigating menus, tabs, list filters, and read-only modals without clicking `Save`, `Submit`, `Delete`, `Approve`, `Pay`, or `Send`). Switches to **`Sandbox / Test-walk`** only when you explicitly confirm a test environment and test account.
+1. **Safety first on live systems:** Defaults to **`Observe-only`** (navigating menus, tabs, list filters, and read-only modals without clicking `Save`, `Submit`, `Delete`, `Approve`, `Pay`, or `Send`). Skips actions that may create a draft or autosave. **`Sandbox / Test-walk`** requires a confirmed isolated environment and explicit authorization for the specific test.
 2. **Two-pass progressive delivery:**
    - **Pass 1 — System Overview Briefing (default):** A 5-minute product-level briefing covering System Identity, Roles & Portals (≤4), Module & Capability Map (`Module → Function`, ≤6), Top User Journeys (2–4), Core Business Objects & Lifecycles (≤5), UI vs. Code Discrepancies, and Blind Spots.
    - **Pass 2 — As-Is Module Deep Dive (on demand):** Field inventories, validation rules, centralized state transition tables (`current state × trigger/actor/condition → target state`), and open questions structured to drop directly into `saan-prd-writing`.
@@ -70,6 +76,10 @@ saan-xray/
 ```
 
 ## Changes
+
+### v0.2.0
+
+Single questions get a focused check. Follow-ups preserve question IDs and separate snapshots, implementation, runtime records and reported practice. [Research and multi-turn evaluation (Chinese)](../e2e/problem-to-interview.zh-CN.md)
 
 ### v0.1.1
 

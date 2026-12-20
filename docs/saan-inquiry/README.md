@@ -4,7 +4,7 @@
 
 Think through an unclear problem with an adaptive dialogue. Clarify the situation, examine possible explanations and overlooked perspectives, and reach a useful decision or next step. The [introduction](https://kits.yishan.app/inquiry/) includes English and Chinese.
 
-Skill version: **0.1.0**.
+Skill version: **0.2.0**.
 
 ## When to use it
 
@@ -30,6 +30,12 @@ The canonical instruction entry point is English. Responses follow the requested
 Use saan-inquiry to help me think through why our volunteer events keep getting cancelled.
 I suspect unclear ownership, but I am not sure. Help me examine that explanation and what I may be missing.
 ```
+
+To challenge a plan you have already invested in, try this prompt.
+
+> Use saan-inquiry to challenge my plan. We added weekly reports and daily standups, yet we still discover delays on Friday. Find the shared assumption and ask one question that changes what to check next.
+
+A blocker recorded on Monday points to how it reached the person who could act. A first failure during Friday integration points to earlier detection. Your answer determines which path to follow.
 
 You can control the pace:
 
@@ -74,6 +80,10 @@ saan-inquiry/
 ```
 
 ## Changes
+
+### v0.2.0
+
+Repeated attempts now prompt a check of their shared assumption. Choices come with a recommendation, cost and reversal condition. Corrections retire obsolete questions. [Research and multi-turn evaluation (Chinese)](../e2e/problem-to-interview.zh-CN.md)
 
 ### v0.1.1
 

@@ -41,7 +41,7 @@
       </details>
     </div>
     </div>
-    <div class="skill-heading"><h1>Saan Discovery</h1><span class="skill-version">v0.2.1</span></div>
+    <div class="skill-heading"><h1>Saan Discovery</h1><span class="skill-version">v0.3.0</span></div>
     <p class="lead">Work out what to ask before an interview, then make sense of what you heard and what still needs checking.</p>
     <p>Start with customer context, product information, or interview notes. The skill helps you prepare questions, organize concrete experiences, and decide what to ask next. If you have an existing product, compare how it works with what people need.</p>
     <dl class="intro">
@@ -79,11 +79,11 @@
     <div class="example">
       <blockquote>“Payment approval is slow. We need more flexibility.”</blockquote>
       <ol>
-        <li>Agree whether this round concerns the payment workflow or approval authority and rules.</li>
-        <li>If the workflow is selected, ask: how did a recent payment request reach its current state?</li>
-        <li>Use the answer to decide whether to probe a waiting point and its causes.</li>
+        <li>Ask the requester, “What happened after you submitted your most recent payment request?”</li>
+        <li>If they mention a return, ask “How did you find out it had been returned?”</li>
+        <li>If they lost sight of it at handoff, ask “Who took it from there?” Follow up with that person separately.</li>
       </ol>
-      <p>The answer determines the next question. Missing documents, queues, unclear responsibilities, and system effort call for different evidence.</p>
+      <p>The requester can describe their experience. Check authority with the policy owner and configuration with the administrator.</p>
       <p class="note">This is a fictional interview example. The skill includes interview preparation and follow-up methods; no separate interview skill is needed.</p>
     </div>
   </section>
@@ -117,7 +117,7 @@
     <p>Install just Saan Discovery from Saan Kits:</p>
     <div class="copy-row"><pre id="code-install"><code>npx skills add yishan/saankits --skill saan-discovery</code></pre><button type="button" class="copy" data-copy="install" aria-label="Copy the Saan Discovery install command" hidden></button></div>
     <p>Then give your agent the product material and customer context:</p>
-    <div class="copy-row"><pre id="code-request"><code>Use saan-discovery to agree the research type and scope with me, then develop one topic at a time. Ask one main question per turn and keep unknown facts open.</code></pre><button type="button" class="copy" data-copy="request" aria-label="Copy the discovery request example" hidden></button></div>
+    <div class="copy-row"><pre id="code-request"><code>Use saan-discovery to build on my notes. Recommend where to focus, draft a neutral opener for the person I can interview, and show when to follow up or ask someone else.</code></pre><button type="button" class="copy" data-copy="request" aria-label="Copy the discovery request example" hidden></button></div>
     <p>Questions and deliverables follow your requested language, or the language of your request when none is specified. A request in Chinese receives Chinese output by default.</p>
     <p class="note">Fictional simulations cover interview preparation, synthesis, follow-up evidence, and missing product material. Effectiveness in real customer interviews still needs field validation.</p>
   </section>

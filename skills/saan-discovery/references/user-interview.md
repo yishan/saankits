@@ -22,12 +22,25 @@ Do not presuppose an outcome that the source has not established. If closure or 
 
 | Weak prompt | More useful prompt | What to do next |
 |---|---|---|
+| When you saw the rejection notice, what did you think? | How did you learn what happened to the request? | If they saw a notice, ask what it said. If someone told them, keep the account attributed |
 | Would automatic reminders solve your problem? | Where did the last request wait longest? | Ask what prevented that step from proceeding |
 | Do you need flexible approvals? | What happened the last time the usual approver was unavailable? | Verify the actual authority and record |
 | Would you use this feature? | How did you complete this task most recently? | Later test a concrete proposed workflow separately |
 | Is everything in OA? | Which actions for that case were recorded in OA? | Probe the remaining actions and records without assuming integration |
 | Why didn't staff follow the procedure? | What happened when the required information was unavailable? | Distinguish policy from the actual workaround |
 | Should the threshold be 50,000? | What source defines the amount boundary? | Check its exact comparison, currency, amount basis, and scope individually |
+
+## Example of branching within a short visit
+
+The researcher has ten minutes with a service-desk agent. A system report lists a repair as “closed”. The team wants to know when the requester could use the equipment again.
+
+- **For the researcher:** start with the last ticket the agent handled. That can reveal the handoff. Reserve the requester's experience for someone who observed it.
+- **Say aloud:** “Take the last repair you handled. What was the last thing you did on that ticket?”
+- **If the agent mentions confirmation:** “What did you receive?” Follow their wording and ask to see a redacted example when useful.
+- **If the agent handed it off:** “Where did the ticket go next?” Skip the confirmation question. If the agent lost sight of it, stop that branch.
+- **Internal follow-up:** link the ticket history to the handoff, then ask the requester about the first attempt to use the equipment again. A closure timestamp alone leaves that outcome open.
+
+In live dialogue use only the applicable line. Keep the alternatives for the interviewer in a prepared guide.
 
 ## Keep facts separate from preferences
 

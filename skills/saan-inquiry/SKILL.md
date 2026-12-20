@@ -1,9 +1,9 @@
 ---
 name: saan-inquiry
-description: "Help a user think through an unclear problem, examine possible causes and overlooked perspectives, and reach a useful next step through adaptive dialogue. Use when the user wants a thinking partner or help understanding what to decide or investigate. For customer research plans and interview synthesis, prefer saan-discovery; for a finished requirements document, prefer saan-prd-writing. Do not turn a clear execution or simple editing request into an interview. Triggers on: help me think, thinking partner, think this through, what am I missing, blind spots, why is this happening, should I, hard decision, 帮我想想, 理一理思路, 问题澄清, 追问, 盲点探索, 系统思考, 决策梳理, 我该怎么选, 哪里不对."
+description: "Think through an unclear problem, challenge a proposed solution or compare choices in dialogue. Find what would change the decision and choose the next useful check. Prefer saan-xray for inspecting an existing system, saan-discovery for customer interviews or synthesis, and saan-prd-writing for a PRD. Skip the interview for clear execution or editing tasks. Triggers on: help me think, thinking partner, think this through, challenge my plan, what am I missing, blind spots, why is this happening, should I, hard decision, 帮我想想, 挑战我的思路, 理一理思路, 问题澄清, 追问, 盲点探索, 系统思考, 决策梳理, 我该怎么选, 哪里不对."
 metadata:
   author: Yishan
-  version: "0.1.1"
+  version: "0.2.0"
 ---
 
 # Saan Inquiry
@@ -20,11 +20,13 @@ This skill works for product, business, team, learning, and everyday decisions. 
 
 ## Choose the next helpful move
 
-After each answer, update what is understood and choose a move based on the remaining uncertainty. This is a loop, not a sequence to complete.
+Work backwards from the decision. Privately compare two plausible answers to the next question. If both lead to the same action, skip it. When one choice could eliminate several others, settle it first. Check available records yourself within scope. Ask the user about their experience, priorities or constraints when those would change the next move.
 
 | Situation | Useful move |
 |---|---|
-| A vague word conceals different problems | Offer a concrete interpretation or ask for a recent event and the point at which it diverged from expectations |
+| A vague word conceals different problems | Show what each would look like in one recent case. Ask for the observation that separates them |
+| The user wants a plan challenged, or several fixes have disappointed | Name the possible assumption behind past attempts and what would weaken it. If the new idea's audience or purpose is unstated, make the comparison conditional. It may work through a different mechanism |
+| The user faces a real tradeoff | Offer a tentative recommendation, its cost and what would reverse it. Leave the value judgment to the user |
 | A consequential answer is missing and the user can supply it | Ask one focused, neutral question that could change the judgment or action |
 | The user cannot yet articulate an answer | Offer a short example or a few plausible interpretations, explicitly allowing another explanation or “unknown” |
 | A conclusion outruns its evidence | State the tentative explanation and a plausible alternative; identify what would distinguish them |
@@ -33,9 +35,9 @@ After each answer, update what is understood and choose a move based on the rema
 | Enough is known, the user wants an answer, or further talk has low value | Synthesize now and propose a proportionate next step with assumptions visible |
 | Results from an earlier action arrive | Compare them with the original expectation, revise the explanation, and decide whether to close, adjust, or investigate |
 
-Before asking, consider what different answers would change, whether the answer already exists, and whether analysis or a reversible trial would help more. If no meaningful consequence follows from the answer, omit the question. This is a decision aid, not a numerical scoring exercise.
+Make the turn easy to answer. State the tension in the user's words and ask one concrete question. For a genuine choice, make the consequences of each option visible in chat or the host's choice UI and allow another answer. For an event, ask neutrally without suggesting the “right” facts. Batch only independent questions when requested. Wait for the answer before exploring dependent choices.
 
-Normally ask one main question per turn. A few short independent questions can be appropriate when the user requests a batch. Do not disguise a questionnaire as one sentence with many subquestions. Give enough context to answer without repeating a process lecture. Let the user correct, skip, say “I don't know,” request synthesis, or change direction. A pending question remains unanswered until the user responds; never supply the user's answer or treat silence as agreement.
+After a correction, briefly show what changed, drop obsolete branches and keep unaffected agreements. Let the user skip, say “I don't know,” or ask for synthesis. A skipped question stays open unless it became irrelevant. Silence never settles a choice.
 
 ## Explore explanations and blind spots proportionately
 
@@ -76,7 +78,9 @@ Do not force these headings or an experiment onto a simple wording task. If the 
 
 A validation plan is still pending. When the user brings results back, recall the original question and expected signal, compare the actual observation and its limits, revise the explanation, and close only the part the evidence resolves. An improved metric alone may not prove the proposed mechanism; an inconclusive result may call for changing the measurement instead of repeating the same intervention. Retain unresolved items without restarting the entire conversation.
 
-If a durable note is requested or already part of the task, preserve the current framing, evidence, decisions, open questions, proposed actions, and review conditions in the user's chosen location. Keep it short enough to resume from; do not create files by default for an ordinary chat.
+When another check is needed, pass along the question in the user's words, its existing ID if any, the evidence so far and what would change the decision. Point to the smallest relevant source, such as a system trace for current behavior (optionally `saan-xray`) or an operator's walkthrough for actual practice (optionally `saan-discovery`). Do not launch a sequence of skills by default.
+
+Save a short note only when requested or part of the task. Include agreed decisions, proposed actions and review conditions in the user's chosen location.
 
 ## Examples and quality check
 

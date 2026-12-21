@@ -1,0 +1,65 @@
+# Saan Kits 技能关系图（中文）
+language: zh-CN
+title: Saan Kits 技能协作关系
+desc: 七个产品工作流技能的输入输出、衔接顺序与常见组合路径；每个技能也可按需独立使用。
+columns:
+  - {id: frame,    label: "01 · 澄清与摸底", lanes: 3}
+  - {id: research, label: "02 · 业务调研",   lanes: 2}
+  - {id: specify,  label: "03 · 需求规格",   lanes: 2}
+  - {id: validate, label: "04 · 原型与图示", lanes: 2}
+
+nodes:
+  # 01 · 澄清与摸底
+  - {id: inquiry,   label: 澄清问题,     sub: saan-inquiry,     col: frame,    lane: 1.0, row: 1.0}
+  - {id: xray,      label: 摸底存量系统, sub: saan-xray,        col: frame,    lane: 1.0, row: 3.0}
+
+  # 02 · 业务调研
+  - {id: discovery, label: 业务调研,     sub: saan-discovery,   col: research, lane: 0.5, row: 1.0}
+
+  # 03 · 需求规格（核心枢纽）
+  - {id: prd,       label: 编写需求规格, sub: saan-prd-writing, col: specify,  lane: 0.5, row: 1.0, kind: hub, core: true}
+
+  # 04 · 原型与图示（并行下游，亦可独立使用）
+  - {id: prototype, label: 制作评审原型, sub: saan-prototype,   col: validate, lane: 0.5, row: 1.0}
+  - {id: diagram,   label: 绘制业务图示, sub: saan-diagram,     col: validate, lane: 0.5, row: 3.0}
+  - {id: mermaid,   label: 文档图与审查, sub: saan-mermaid,     col: validate, lane: 0.5, row: 4.8}
+
+edges:
+  # 主干推进
+  - {from: inquiry,   to: discovery, kind: flow, label: 问题框架}
+  - {from: discovery, to: prd,       kind: flow, label: D-NN / Q-NN}
+  - {from: prd,       to: prototype, kind: flow, label: FR / AC}
+
+  # 存量系统输入
+  - {from: xray, to: discovery, kind: data, route: hv, label: 现状基线, label_at: end}
+  - {from: xray, to: prd,       kind: data, route: hv, label: X-NN 基线, label_at: start}
+
+  # 需求驱动图示与审查
+  - {from: prd,     to: diagram, kind: data, route: vh, label: 业务流程,   label_at: end}
+  - {from: prd,     to: mermaid, kind: data, route: vh, label: 状态与规则, label_at: end}
+  - {from: diagram, to: mermaid, kind: data, label: 流程审查}
+
+  # 评审结论回写需求
+  - {from: prototype, to: prd, kind: return, route: tt, offset: 28, label: Q-xx 结论}
+
+paths:
+  row: 6.6
+  label: 常见组合路径（各技能亦可独立使用）
+  tag_col: frame
+  edge_kind: flow
+  rows:
+    - name: 新项目起盘
+      steps:
+        - {label: 澄清问题, col: frame, lane: 1.6}
+        - {label: 业务调研, col: research, lane: 0.5}
+        - {label: 编写需求规格, col: specify, lane: 0.5, core: true}
+        - {label: 制作评审原型, col: validate, lane: 0.5}
+    - name: 存量改造
+      steps:
+        - {label: 摸底存量系统, col: frame, lane: 1.6}
+        - {label: 编写需求规格, col: specify, lane: 0.5}
+        - {label: 绘制业务图示, col: validate, lane: 0.5}
+    - name: 快速规格
+      steps:
+        - {label: 编写需求规格, col: specify, lane: 0.5}
+        - {label: 文档图与审查, col: validate, lane: 0.5}

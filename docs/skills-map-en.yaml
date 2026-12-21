@@ -1,0 +1,65 @@
+# Saan Kits Skills Map (English)
+language: en
+title: How Saan Kits skills connect
+desc: Workflow stages, artifact handoffs, and common starting paths across the seven skills. Every skill also works standalone.
+columns:
+  - {id: frame,    label: "01 · Frame & Baseline", lanes: 3}
+  - {id: research, label: "02 · Research",         lanes: 2}
+  - {id: specify,  label: "03 · Specify",          lanes: 2}
+  - {id: validate, label: "04 · Prototype & Diagrams", lanes: 2}
+
+nodes:
+  # 01 · Frame & Baseline
+  - {id: inquiry,   label: Clarify problem,  sub: saan-inquiry,     col: frame,    lane: 1.0, row: 1.0}
+  - {id: xray,      label: Reverse-engineer, sub: saan-xray,        col: frame,    lane: 1.0, row: 3.0}
+
+  # 02 · Research
+  - {id: discovery, label: Research & gaps,  sub: saan-discovery,   col: research, lane: 0.5, row: 1.0}
+
+  # 03 · Specify (central hub)
+  - {id: prd,       label: Write PRD spec,   sub: saan-prd-writing, col: specify,  lane: 0.5, row: 1.0, kind: hub, core: true}
+
+  # 04 · Prototype & Diagrams (parallel consumers, also standalone)
+  - {id: prototype, label: Review prototype, sub: saan-prototype,   col: validate, lane: 0.5, row: 1.0}
+  - {id: diagram,   label: Business diagram, sub: saan-diagram,     col: validate, lane: 0.5, row: 3.0}
+  - {id: mermaid,   label: Docs & audit,     sub: saan-mermaid,     col: validate, lane: 0.5, row: 4.8}
+
+edges:
+  # Main forward spine
+  - {from: inquiry,   to: discovery, kind: flow, label: Framing}
+  - {from: discovery, to: prd,       kind: flow, label: D-NN / Q-NN}
+  - {from: prd,       to: prototype, kind: flow, label: FR / AC}
+
+  # Legacy baseline inputs
+  - {from: xray, to: discovery, kind: data, route: hv, label: As-Is,     label_at: end}
+  - {from: xray, to: prd,       kind: data, route: hv, label: X-NN spec, label_at: start}
+
+  # Downstream diagrams and audits
+  - {from: prd,     to: diagram, kind: data, route: vh, label: Flows,  label_at: end}
+  - {from: prd,     to: mermaid, kind: data, route: vh, label: States, label_at: end}
+  - {from: diagram, to: mermaid, kind: data, label: Audit}
+
+  # Review decisions back to PRD
+  - {from: prototype, to: prd, kind: return, route: tt, offset: 28, label: Q-xx resolved}
+
+paths:
+  row: 6.6
+  label: Common starting paths (each skill also works standalone)
+  tag_col: frame
+  edge_kind: flow
+  rows:
+    - name: Greenfield
+      steps:
+        - {label: Clarify problem, col: frame, lane: 1.5}
+        - {label: Research & gaps, col: research, lane: 0.5}
+        - {label: Write PRD spec, col: specify, lane: 0.5, core: true}
+        - {label: Review prototype, col: validate, lane: 0.5}
+    - name: Legacy app
+      steps:
+        - {label: Reverse-engineer, col: frame, lane: 1.5}
+        - {label: Write PRD spec, col: specify, lane: 0.5}
+        - {label: Business diagram, col: validate, lane: 0.5}
+    - name: Quick spec
+      steps:
+        - {label: Write PRD spec, col: specify, lane: 0.5}
+        - {label: Docs & audit, col: validate, lane: 0.5}

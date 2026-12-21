@@ -106,6 +106,10 @@ npx skills add yishan/saankits --skill saan-discovery
 
 ## 更新记录
 
+### v0.3.1
+
+调研结论与推导项回溯到原始来源。缺口表保留问题编号、受影响的决策和当前状态。 [交接协议](../handoff-contract.zh-CN.md)
+
 ### v0.3.0
 
 将研究安排和受访者事实分开。先核对谁亲历了哪一步，按实际回答决定追问或跳过。参与人变化时保留原问题编号和仍未解决的部分。 [调研与多轮验证](../e2e/problem-to-interview.zh-CN.md)

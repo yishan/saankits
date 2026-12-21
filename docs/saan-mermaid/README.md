@@ -120,6 +120,10 @@ python -m unittest discover -s tests/saan-mermaid -v
 
 ## Changes
 
+### v1.2.3
+
+Trace controls and omitted paths in review notes without changing matched labels. Inspect issue levels to distinguish errors from business findings. [Handoff contract](../handoff-contract.md)
+
 ### v1.2.2
 
 - The skill description now ends with a `Triggers on:` list of English and Chinese request phrases, so agents pick the skill more reliably. Chinese keywords that were in parentheses moved into this list.

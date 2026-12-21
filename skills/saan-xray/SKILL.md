@@ -3,7 +3,7 @@ name: saan-xray
 description: "Inspect an existing application, repository or UI snapshot to explain current behavior. Trace a disputed rule, brief a new owner or extract an As-Is module specification before a change. Prefer saan-inquiry for deciding what problem to solve, saan-discovery for field practice and saan-prd-writing for target requirements. Triggers on: understand this system, onboard to a project, legacy system, reverse-engineer, as-is spec, current-state analysis, walk through the app, explain this codebase in business terms, 系统摸底, 存量系统梳理, 现状梳理, 核实现有逻辑, 代码逆向业务说明, 项目全景简报, 现状规格提取, 接手项目, 老系统."
 metadata:
   author: Yishan
-  version: "0.2.0"
+  version: "0.2.1"
 ---
 
 # Saan X-Ray
@@ -64,6 +64,8 @@ Never invent business rules, validation order, background timers, or permission 
 Keep runtime records and stakeholder accounts attributed in plain language with environment, role, version and case where known. Do not relabel either as direct UI or code observations. Check record identity before joining sources. Without a matching identifier, describe what the sample shows and leave the specific case unmatched. For apparent conflicts, preserve both accounts and explain what observation would distinguish them.
 
 ## Connect cleanly to downstream skills
+
+For a project handoff, keep the requested or existing location. Default to `00-xray/` for files in a new shared workspace. Give new baselines or discrepancies `X-NN` IDs and cite original `S-NN` locators. Check project records and append new `Q-NN` above the highest number, including closed items. Flag ID collisions. Preserve confirmed wording verbatim alongside differing observed labels. An observation alone does not change a decision. No `.saan/` index is required.
 
 When a next step would help, select one that fits the user's goal. Carry forward existing source and question IDs (including `Q-NN` or `OQ-*`), the supported finding, the unresolved part and what would settle it. Keep inspectable implementation gaps here. Route only questions about real practice or intent to people.
 

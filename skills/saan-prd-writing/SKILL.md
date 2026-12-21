@@ -1,9 +1,9 @@
 ---
 name: saan-prd-writing
-description: "Write or revise implementation-facing PRDs and requirements specifications from business requirements, research, existing documents, and prototypes. Use for full specifications or scoped feature changes that need concrete rules, fields, state effects, acceptance scenarios, and unresolved decisions. Triggers on: PRD, requirements spec, product requirements, functional spec, feature change, change spec, acceptance scenarios, field definitions, state transitions, revise a PRD, 写需求, 需求文档, 产品需求文档, 需求规格说明书, 功能需求, 需求变更, 变更说明, 验收标准, 字段说明, 状态流转."
+description: "Write, revise or review implementation-facing PRDs and requirements specifications from business requirements, research, existing documents, and prototypes. Use for full specifications or scoped feature changes that need concrete rules, fields, state effects, acceptance scenarios, and unresolved decisions. Triggers on: PRD, requirements spec, product requirements, functional spec, feature change, change spec, acceptance scenarios, field definitions, state transitions, revise a PRD, review a PRD, 需求评审, PRD 语义审查, 写需求, 需求文档, 产品需求文档, 需求规格说明书, 功能需求, 需求变更, 变更说明, 验收标准, 字段说明, 状态流转."
 metadata:
   author: Yishan
-  version: "1.0.2"
+  version: "1.2.0"
 ---
 
 # Saan PRD Writing
@@ -21,10 +21,22 @@ Choose the smallest form that satisfies the request:
 | Complete PRD, requirements specification, or project review document | [Full specification — 中文](templates/specification.zh-CN.md) or [English](templates/specification.en.md) |
 | Local feature change or one workflow within an existing project | [Change specification — 中文](templates/change.zh-CN.md) or [English](templates/change.en.md) |
 | Revision of an existing document | Preserve its structure and unrelated content; use the rules below to update affected sections, references, and acceptance scenarios |
+| Review only | Keep inputs unchanged. Identify the scope and available sources, then follow the lint and business review steps below. Report findings with evidence. |
+
+Before drafting or revising, read [Business semantic review](references/semantic-review.md). Identify the authoritative source and boundary examples for each consequential operation. Use these to write the rule and derive acceptance independently from the evidence. For a change, trace both the changed condition and its consumers. Keep this working analysis out of the PRD unless it helps reviewers decide.
 
 Templates are writing prompts, not confirmed facts. Replace prompts before delivery; move missing decisions to explicit questions. Read only the needed language and form. If output is requested in another language, translate the labels while retaining the organization. The [bulk archive input](examples/bulk-archive/input.zh-CN.md) and [worked specification](examples/bulk-archive/prd.zh-CN.md) illustrate rule granularity and uncertainty handling; read them only when a concrete example helps.
 
 For `.rp` files, exported prototypes, partial text extractions, or missing project context, read [source and uncertainty handling](references/source-handling.md). Source access may require available document or browser tools; core writing needs no service or other skill. Discovery, diagramming, and Word/PDF formatting skills are optional when the requested deliverable benefits from them. Do not require installation of a peer skill to write the specification.
+
+## Project handoff
+
+Use the requested path or existing layout. Default to `03-prd/` for new shared projects. Work directly from files without peer skills or a `.saan/` index.
+
+- Check discovery notes (`D-NN`) against the cited original sources (`S-NN`). Retain `X-NN` as current behavior and `I-NN` as attributed inference pending review. If originals are unavailable, disclose the gap. A draft can contain confirmed decisions. Preserve their scope and literal wording, including prototype `confirmed_text`, separately from proposals.
+- Inventory existing IDs before editing. Reuse the project's identifiers, including legacy IDs. For new rules use `FR-01` or `FR-C08` style IDs and link each `AC-NN` scenario to its rules. Preserve every upstream question, including prerequisites and deferred items. Flag collisions with both sources. Append new gaps above the highest project `Q-NN`, counting closed rows too. Never fill a gap with a default.
+- In Appendix B or the equivalent change table put the bare ID first, question and source second, affected sections and rule IDs third, then evidence needed or the decision, and owner/status last. Keep resolved rows. End the last cell with an explicit status, e.g. `Admin / confirmed` or `行政；已确认`. Keep partly resolved questions open.
+- On an authorized decision, reconcile the original Q and evidence with the current PRD. Update only its row (decision, attribution and date if known), affected rules, exact UI text, scenarios and references. Show the diff for review and identify downstream artifacts needing sync. A host log alone does not change the PRD. Check for lost or renumbered IDs, reopened decisions and wording changes before delivery.
 
 ## Organize context before detail
 
@@ -90,4 +102,24 @@ Review the finished artifact for:
 - no unsupported historical constants, invented defaults, duplicate authoritative rules, empty scaffolding, or phantom table-of-contents entries;
 - document status, sources, and review records that reflect what actually happened.
 
-Deliver the artifact, summarize supported scope and material open decisions, and state the checks performed. A written requirement or consistent draft does not establish implementation, business acceptance, or production behavior.
+### Lint a saved Markdown draft
+
+When Python 3.9+ and a Markdown file are available, run the bundled checker from the installed skill directory before delivery. Use absolute paths for project inputs. For inline work or an unavailable runtime, apply the review above and state that the script did not run. No installation or project index is needed.
+
+```bash
+python3 scripts/check_prd.py /project/03-prd/prd.md
+```
+
+For a handoff, add `--upstream path/to/brief.md` for each relevant same-scope baseline whose questions must carry forward. Add `--confirmed path/to/manifest.json` when an applicable `confirmed_text` list is supplied. Do not compare unrelated drafts that happen to share numbers. See [lint rules and limits](references/lint.md) for examples and JSON output.
+
+- **Must fix (必须修改)** — inspect the cited lines, correct supported structural errors and rerun. If the parser misread the format, document that instead of rewriting the business content.
+- **Business findings (业务发现)** — present the evidence and decision needed. Never delete a question, change approved wording, invent policy or declare a decision just to pass. Apply explicit decisions to the source rows and affected references only.
+- **Advice (建议)** — check indirect coverage before adding links. Avoid duplicating scenarios to satisfy a count.
+
+### Review business meaning before delivery
+
+Read every lint level even on exit 1. For a long draft, `--review-index` adds navigation by ID to the JSON report. It makes no business judgments. For a lint-only request report the static result and stop. Otherwise perform the [semantic review](references/semantic-review.md) even when lint is clean or unavailable.
+
+Test quantities, role and data scope, allowed states, failure effects and unresolved decisions against acceptance. Verify confirmed copy at its actual point of use. Include relevant prose without IDs. Merge overlapping lint and semantic evidence into one finding. In a writing or revision task fix supported contradictions, rerun lint and replay affected examples. In review mode propose corrections without editing. Preserve unresolved Q IDs and name the decision needed.
+
+Report the checked scope, findings with locations and concrete examples, residual risks and skipped checks in the user's language. Keep static results distinct from semantic judgments and actual system acceptance.

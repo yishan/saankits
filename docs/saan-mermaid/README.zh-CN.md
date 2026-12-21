@@ -120,6 +120,10 @@ python -m unittest discover -s tests/saan-mermaid -v
 
 ## 更新记录
 
+### v1.2.3
+
+在审查记录中追溯控制点和未画路径，保留用于匹配的标签原文。按检查结果的 level 区分错误与业务发现。 [交接协议](../handoff-contract.zh-CN.md)
+
 ### v1.2.2
 
 - 技能描述末尾新增 `Triggers on:` 中英文触发词列表，帮助智能体更准确地选用本技能；原先括号中的中文关键词并入该列表。

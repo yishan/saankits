@@ -1,4 +1,5 @@
 """Validate the standalone Saan Prototype package: source index, build, check, themes."""
+import copy
 import importlib.util
 import json
 import re
@@ -41,6 +42,42 @@ class SourceIndexTests(unittest.TestCase):
     def test_manifest_can_override_patterns(self):
         p = mod("source_index").patterns({"id_patterns": {"open": r"OPEN-\d+"}})
         self.assertEqual(mod("source_index").index("OPEN-3 和 Q-01", p)["open"], {"OPEN-3": "OPEN-3 和 Q-01"})
+
+    def test_decision_rows_keep_history_without_reopening_questions(self):
+        src = mod("source_index")
+        text = """Q-02 is linked to FR-B01.
+| 编号 | 问题 | 影响 | 决议 | 负责人／状态 |
+|---|---|---|---|---|
+| Q-01 | 已确认？ | FR-B01 | 等待决策 | 部分已确认 |
+| Q-02 | 期限 | FR-B01 | 2 天 | 业务方；已确认 |
+| Q-03 | 范围 | FR-B02 | 待核 | 未解决 |
+
+| ID | Question | Owner / Status |
+|---|---|---|
+| Q-04 | Who? | PM / closed |
+| Q-05 | When? | unresolved |
+| Q-06 | Where? | confirmed |
+| Q-06 | Where? | pending |
+| Q-08 | Which? | pending / confirmed |
+| Q-09 | Why? | confirmed ||
+
+| Q-07 | legacy row | confirmed |
+
+```md
+| ID | Question | Status |
+|---|---|---|
+| Q-03 | Example | closed |
+```
+"""
+        idx = src.index(text, src.DEFAULT_PATTERNS)
+        self.assertEqual(set(idx["open"]), {"Q-01", "Q-03", "Q-05", "Q-06", "Q-07", "Q-08", "Q-09"})
+        self.assertEqual(set(idx["resolved"]), {"Q-02", "Q-04"})
+        self.assertIn("2 天", idx["resolved"]["Q-02"])
+
+    def test_first_mention_uses_whole_ids(self):
+        src = mod("source_index")
+        idx = src.index("Q-020 longer\nQ-02短", src.DEFAULT_PATTERNS)
+        self.assertEqual(idx["open"]["Q-02"], "Q-02短")
 
 
 class ThemeTests(unittest.TestCase):
@@ -302,6 +339,45 @@ class CheckTests(unittest.TestCase):
     def test_open_question_excused_in_trace(self):
         self.assertNotIn("T2", self.codes(lambda p: None))
         self.assertIn("T2", self.codes(lambda p: p.update(trace=p["trace"].replace("不涉及：", ""))))
+
+    def test_another_id_or_commented_badge_cannot_cover_a_gap(self):
+        self.assertIn("T2", self.codes(lambda p: p.update(trace=p["trace"].replace("Q-02", "Q-020"))))
+        self.assertIn("T2", self.codes(lambda p: p.update(pages=[("page.js", '// data-open="Q-01"')])))
+
+    def test_resolved_question_cannot_be_annotated_open(self):
+        p = mod("build").load(EXAMPLE)
+        p["source"] += "\n| ID | Question | Status |\n|---|---|---|\n| Q-01 | Term | resolved |\n"
+        self.assertIn("T3", {c for _, c, _, _ in mod("check").check_parts(p)})
+        p["pages"] = [(r, s.replace('data-open="Q-01"', "")) for r, s in p["pages"]]
+        self.assertEqual(mod("check").check_parts(p), [])
+
+    def test_confirmed_text_marked_as_proposed(self):
+        for fragment in ('<h2 data-proposal="FR-B01">设备</h2>',
+                         'c.flash("已借出", {proposal: "FR-B01"})',
+                         'Proto.page("x", {label: "设备", proposal: "FR-B01"})'):
+            with self.subTest(fragment=fragment):
+                def append(p):
+                    p["pages"].append(("page.js", fragment))
+                self.assertIn("W3", self.codes(append))
+        self.assertNotIn("W3", self.codes(lambda p: p["pages"].append(
+            ("page.js", '<p data-proposal="FR-B01">设备说明</p>'))))
+
+    def test_previous_snapshot_comparison_reports_lost_ids_and_text(self):
+        previous = mod("build").load(EXAMPLE)
+        current = copy.deepcopy(previous)
+        current["manifest"]["confirmed_text"].remove("设备")
+        current["source"] = current["source"].replace("Q-02", "Q-20")
+        previous["source"] += "\n| ID | Question | Status |\n|---|---|---|\n| Q-01 | Term | closed |\n"
+        issues = mod("check").check_parts(current, previous=previous)
+        self.assertEqual({(level, code) for level, code, _, _ in issues},
+                         {("finding", "W4"), ("finding", "T4"), ("error", "T2")})
+        self.assertEqual(len([i for i in issues if i[1] == "T4"]), 2)
+
+    def test_previous_snapshot_accepts_a_resolution(self):
+        previous = mod("build").load(EXAMPLE)
+        current = copy.deepcopy(previous)
+        current["source"] += "\n| ID | Question | Status |\n|---|---|---|\n| Q-02 | Return | closed |\n"
+        self.assertEqual(mod("check").check_parts(current, previous=previous), [])
 
     def test_assigned_annotation_counts_as_shown(self):
         add = '\nvar opt = {}; opt.open = "Q-01";\n'

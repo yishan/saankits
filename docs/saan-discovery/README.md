@@ -94,6 +94,10 @@ Independently written with method-level inspiration from these sources; none is 
 
 ## Changes
 
+### v0.3.1
+
+Link findings and inferences to their sources. Keep question IDs, affected decisions and current status in the gap table. [Handoff contract](../handoff-contract.md)
+
 ### v0.3.0
 
 Separate research choices from factual prompts. Check firsthand knowledge before asking about an event. When participants change, adapt conditional probes while retaining unresolved questions and IDs. [Research and multi-turn evaluation (Chinese)](../e2e/problem-to-interview.zh-CN.md)

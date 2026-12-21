@@ -16,7 +16,7 @@ The prototype aligns interactions, states, and rules. It is not production front
 | Checking that confirmed rules make sense in the interface | Explaining business structure and processes: [Saan Diagram](../saan-diagram/README.md), [Saan Mermaid](../saan-mermaid/README.md) |
 | Marking open questions where they affect the interface | Front-end projects, visual comps, mobile device frames: out of scope |
 
-The preferred input is a specification like the ones `saan-prd-writing` produces, with numbered functions, interface descriptions, rules, acceptance scenarios, and open questions. That skill is an optional peer, not a prerequisite. A description or screenshots also work: the prototype then lists its assumptions first and marks every label as a proposal.
+The preferred input is a specification like the ones `saan-prd-writing` produces, with numbered functions, interface descriptions, rules, acceptance scenarios, and open questions. That skill is an optional peer, not a prerequisite. A description or screenshots also work: the prototype then lists its assumptions first and marks unconfirmed labels as proposals.
 
 ## Installation
 
@@ -113,17 +113,23 @@ python3 skills/saan-prototype/scripts/check.py prototype/manifest.json
 | | S1, S3, S4 | A scenario cites an unknown acceptance ID or undeclared role, or repeats an ID | Fix the scenario |
 | | C2 | Scenario data or `worst-case.json` uses a state outside the manifest | Prototypes cannot add states |
 | | W1 | Confirmed wording does not appear verbatim | Fix the page |
+| | W3 | A literal label or message in confirmed_text is marked as a proposal | Check the annotation and keep the wording |
 | | B1, B2 | An external resource is requested, or a theme fails contrast | Fix the prototype or theme |
 | | M1 | The manifest, a referenced file (including `worst-case.json`), or `design.json` is missing or has the wrong shape | Fix the files |
 | | D1 | A component name is not in the design profile | Use a name from the profile |
 | | D2 | Page or rule wording contains text the profile forbids, or a button label is a forbidden word | Change the wording |
 | | D4 | A page or rule file writes a color value | Use the runtime classes or theme tokens |
 | Business finding (业务发现) | C1, W2 | A declared state or confirmed wording is not in the source | Report it; do not edit just to pass |
+| | T4, W4 | A previous question disappeared or reopened, or confirmed wording left the list | With `--previous`, verify changes against the decision |
 | | D2 | The forbidden text is inside wording the source confirms | Report it; keep the confirmed wording as it is |
 | Note (提示) | N1 | An acceptance scenario is not covered by any scenario | Explain in `trace.md` why it cannot be shown |
 | | N2 | An annotation ID is only known at runtime and cannot be checked | Write it literally where possible |
 | | N3 | `worst-case.json` has only short strings or too few rows | Add long/unbreakable strings and 20–40 rows |
 | | D3 | A page file has more than one primary button | Check whether the buttons are in different branches |
+
+Use the [source conventions](../../skills/saan-prototype/references/source-handling.md) for the final status column. Explicitly resolved rows remain in the source. Marking one with `data-open` triggers T3. W3 checks common literal forms only.
+
+For a revision append `--previous old/prototype/manifest.json` to the check command when a complete earlier copy of the same prototype is available. The comparison reads both local sources and confirmation lists. Review changed meanings, dynamic wording and intentional replacements separately. Without the option, checks use only the current files.
 
 IDs default to `Q-01`, `AC-01`, and `FR-B01` (the letters are optional). If your source uses another format, set `id_patterns` in the manifest. The D checks run only when the manifest names a design profile.
 
@@ -147,6 +153,10 @@ Two cases, the room-booking PRD and a short description with no PRD, were each r
 The design profile was run once in a fresh context with the room-booking PRD and the fictional example profile, against criteria written before generation. See the [design profile validation record (Chinese)](validation-design.zh-CN.md).
 
 ## Changes
+
+### v0.4.0
+
+Keep resolved questions in the source without reopening them. Check whole question IDs and flag confirmed literals marked as proposals. Undecided boundaries stay pending without changing records. [Handoff contract](../handoff-contract.md)
 
 ### v0.3.0
 

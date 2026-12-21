@@ -6,7 +6,7 @@
 
 `SKILL.md` 使用英文作为统一指令入口。[介绍页](https://kits.yishan.app/prd-writing/)预置中英文，首次按浏览器语言显示；右上角分别通过语言、外观图标打开下拉菜单，选择中英文或跟随系统、浅色、深色。主题首次跟随系统，手动选择会保存在当前浏览器。实际交互和交付物优先使用用户指定的语言，否则沿用请求语言。
 
-技能版本：**1.0.1**。
+技能版本：**1.2.0**。
 
 ## 安装
 
@@ -84,6 +84,38 @@ npx skills add yishan/saankits --skill saan-prd-writing
 
 原始模板的第六章仅出现在目录中，因此本技能补充了设计约束的编写提示。提示不代表恢复了原文缺失的项目规则。原始文件、私有地址和详细业务摘录没有打入技能包；示例全部为虚构数据。
 
+## 检查 Markdown 规格
+
+在独立安装的技能目录运行。单稿检查无需其他技能。交接时只加入需要继承全部问题记录的同范围底稿，已有确认清单时再加入文案比对。
+
+```bash
+python3 scripts/check_prd.py examples/bulk-archive/prd.zh-CN.md
+python3 scripts/check_prd.py /project/prd.md --upstream /project/brief.md --confirmed /project/approved.json --json
+python3 scripts/check_prd.py --selftest
+```
+
+| 级别 | 典型问题 | 处理 |
+|---|---|---|
+| 必须修改 | 重复定义、验收引用断开、结果列为空、上游问题记录丢失 | 根据行号核对来源和格式，修正后重跑 |
+| 业务发现 | 已决问题重新待定、临时解释影响规则、确认文案消失 | 列出证据和需要的决策，保留未决状态 |
+| 建议 | 缺少直接验收关联、文档结构未完整识别 | 检查间接覆盖，按需补引用 |
+
+退出码 1 表示存在必须修改项，2 表示有业务发现且无必须修改项，0 可以包含建议，3 表示输入错误。各级问题可能同时出现。脚本只读文件，使用 Python 3.9+ 标准库。省略可选参数时不核对上游或确认清单。确认清单使用含 `confirmed_text` 字符串数组的 JSON 对象。
+
+详见[规则与识别边界](../../skills/saan-prd-writing/references/lint.md)和[案例复核与误报记录](../../tests/saan-prd-writing/results/2026-12-21/lint-review.zh-CN.md)。业务条件、数量和数据效果仍需对照原文。
+
+## 第二层业务语义审查
+
+写作时，先从来源推导一个成功场景和相邻的边界场景，再分别写规则与验收。修订时，沿改动检查受影响的旧规则和验收。仅评审时保留原稿，可以这样提出请求。
+
+> 对照需求简报和评审记录审查这份 PRD。按必须修改、业务发现和建议给出原文位置、反例及处理意见，保留原 Q 编号，不改文件。
+
+交付前由智能体对照来源检查数量与处理范围、角色与数据权限、状态与操作权限、失败后的数据效果、未决条件与验收结果。逐处核对确认文案对应的事件和控件。即使 lint 没有提示或没有 Python，也要检查适用范围。明确只要求 lint 时仅返回静态结果。
+
+长文档可在检查命令后加 `--review-index`，获取 JSON 中的定义和引用行号。索引不包含所有无编号段落。智能体合并同一问题的证据，说明排除误报或调整级别的依据。脚本退出码保持原义。修改后重跑 lint 并复测反例和相邻正常场景。
+
+详见[审查步骤](../../skills/saan-prd-writing/references/semantic-review.md)和[案例实测](../../tests/saan-prd-writing/results/2026-12-21/semantic-review.zh-CN.md)。
+
 ## 依赖与边界
 
 - 核心流程为文本写作，无外部服务或可执行运行依赖。
@@ -99,6 +131,9 @@ npx skills add yishan/saankits --skill saan-prd-writing
 saan-prd-writing/
   SKILL.md
   agents/openai.yaml
+  scripts/check_prd.py
+  references/lint.md
+  references/semantic-review.md
   references/source-handling.md
   templates/specification.zh-CN.md
   templates/specification.en.md
@@ -109,6 +144,18 @@ saan-prd-writing/
 ```
 
 ## 更新记录
+
+### v1.2.0
+
+在起草、修订和只读评审中加入五类业务语义审查，逐处核对确认文案。Markdown lint 可选输出编号索引。
+
+### v1.1.0
+
+增加独立的 Markdown lint，区分必须修改、业务发现和建议，支持按需对照上游问题与确认文案。
+
+### v1.0.3
+
+完整规格与变更说明都沿用来源及问题编号，验收场景关联规则。决策写回原行，局部修订时标明需要同步的产物。 [交接协议](../handoff-contract.zh-CN.md)
 
 ### v1.0.2
 

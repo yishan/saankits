@@ -54,8 +54,8 @@ Sources: [materials actually read, versions, dates, locations]. Project baseline
 
 ## Open decisions
 
-| ID | Question / conflict and source | Impact | Decision / evidence needed |
-|---|---|---|---|
-| Q-01 | [Specific gap] | [Rule, implementation, or acceptance impact] | [Smallest decision needed] |
+| ID | Question / conflict and source | Affected sections / rules | Decision / evidence needed | Owner / status |
+|---|---|---|---|---|
+| Q-01 | [Specific gap] | [Rule, implementation, or acceptance impact] | [Smallest decision needed] | [Actual owner, otherwise unassigned] / pending |
 
-Omit an empty table only after checking conditions, failure semantics, data scope, and baseline completeness.
+Retain resolved rows and their IDs. Omit an empty table only after checking conditions, failure semantics, data scope, and baseline completeness.

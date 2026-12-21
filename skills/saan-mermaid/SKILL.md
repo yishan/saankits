@@ -3,7 +3,7 @@ name: "saan-mermaid"
 description: "Draw diagrams as Mermaid code for Markdown, READMEs, and design docs, and review business processes against an independent control list. Use for Mermaid requests, process reviews, and sequence, state, or Gantt diagrams. Triggers on: Mermaid, mermaid code, diagram in Markdown, README diagram, sequence diagram, state diagram, state machine, Gantt chart, process review, control review, 用 Mermaid 画, 时序图, 状态图, 状态机, 甘特图, 流程审查, 流程评审."
 metadata:
   author: "Yishan"
-  version: "1.2.2"
+  version: "1.2.3"
 ---
 
 # Saan Mermaid
@@ -23,6 +23,13 @@ Use `saan-diagram` instead, if it is available, when any of these apply:
 - The user needs IDEF0, or an organization chart with data isolation.
 
 If `saan-diagram` is not available, say what Mermaid cannot do and offer the closest version.
+
+## Project handoff
+
+Respect the requested format and existing paths. For new shared projects use `05-mermaid/<slug>.mmd` and `review.md`, plus `controls.txt` when applicable. Inline work can use the surrounding text. No peer skill or `.saan/` index is required.
+
+- Map nodes, transitions and controls to the supplied PRD or graph and original `FR-*` / `AC-NN` IDs in the review. Put references on separate `#` comment lines in controls, outside matched labels. Preserve confirmed wording verbatim. Account for inherited `Q-NN` by ID, including prerequisites, omitted branches and reasons. Keep undecided paths out of the graph.
+- Link findings to existing questions first. Check the project ledger before adding a new Q above the highest number including closed rows. Report collisions. For an approved Q resolution use the PRD diff to update only affected paths, sourced controls and review entries. Retain the decision ID and recheck the whole process. Never change the PRD to clear a finding.
 
 ## Write the control list first
 
@@ -161,7 +168,7 @@ When you know where the diagram will be shown, pass that host's Mermaid version 
 
 Look at the PNG. If `mmdc` is missing, install `@mermaid-js/mermaid-cli`, version 12 or later. If it cannot be installed, tell the user the diagram is unrendered.
 
-Handle the script output this way:
+For handoff record the checker result and any render limits in the review. Exit 0 can include advice. Exit 1 covers both errors and business findings, so inspect each JSON issue's `level`. Exit 2 for missing input is a usage problem. Handle the script output this way:
 
 - **必须修改:** Fix the diagram until these lines are gone.
 - **业务发现:** Tell the user. Do not delete a line, change the control list, or move a node just to pass. Fix the diagram only if the source shows it was drawn wrong.

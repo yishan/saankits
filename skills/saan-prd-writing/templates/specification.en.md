@@ -154,9 +154,9 @@ Record confirmed external limits. Identify missing evidence or decisions without
 
 ## Appendix A. Acceptance scenarios
 
-| Rule IDs | Preconditions / data | Action | Observable result | Verification method |
-|---|---|---|---|---|
-| [FR/NFR] | [Confirmed conditions] | [Steps] | [Expected behavior] | [UI/data/log/performance check] |
+| ID | Rule IDs | Preconditions / data | Action | Observable result | Verification method |
+|---|---|---|---|---|---|
+| AC-01 | [FR/NFR] | [Confirmed conditions] | [Steps] | [Expected behavior] | [UI/data/log/performance check] |
 
 Derive scenarios from confirmed rules; do not introduce a business condition through a test. Unknown behavior belongs in open decisions.
 
@@ -164,7 +164,7 @@ Derive scenarios from confirmed rules; do not introduce a business condition thr
 
 | ID | Question / conflict | Affected sections / rules | Decision or evidence needed | Owner / status |
 |---|---|---|---|---|
-| Q-01 | [Specific issue and source] | [References] | [Decision needed] | [Actual owner, otherwise unassigned] |
+| Q-01 | [Specific issue and source] | [References] | [Decision needed] | [Actual owner, otherwise unassigned] / pending |
 
 ## Review records — when applicable
 

@@ -2,6 +2,7 @@
 """Check a prototype source directory against its source specification.
 
     python3 scripts/check.py path/to/prototype/manifest.json
+    python3 scripts/check.py prototype/manifest.json --previous previous/prototype/manifest.json
     python3 scripts/check.py --selftest
 
 Exit 0: clean. Exit 1: must fix (必须修改). Exit 2: only business findings (业务发现),
@@ -36,6 +37,13 @@ COMMENT_BLOCK = re.compile(r"/\*.*?\*/", re.S)
 COMMENT_LINE = re.compile(r"(?:^|(?<=[\s;]))(?<!:)//.*$", re.M)
 KIND_OF_ATTR = {"open": "open", "rule": "rule"}
 LEVELS = {"error": "必须修改", "finding": "业务发现", "note": "提示"}
+
+# Literal proposal forms used by the runtime. Dynamic text needs review in the browser.
+PROPOSAL_TEXT = (
+    re.compile(r"""<[\w-]+\s+[^<>]*?\bdata-proposal\s*=\s*["'][^"']+["'][^<>]*>([^<>]+)</"""),
+    re.compile(r"""\.flash\(\s*["']([^"'\n]+)["']\s*,\s*\{[^{}]*?\bproposal\s*:\s*["'][^"']+["']"""),
+    re.compile(r"""\b(?:label|title|text)\s*:\s*["']([^"'\n]+)["']\s*,[^{}]*?\bproposal\s*:\s*["'][^"']+["']"""),
+)
 
 
 def statuses(obj):
@@ -145,16 +153,29 @@ def design_checks(p):
     return out
 
 
-def check_parts(p, all_themes=None):
+def check_parts(p, all_themes=None, previous=None):
     """Return [(level, code, location, message)] for loaded prototype parts."""
     out = []
     add = lambda level, code, where, msg: out.append((level, code, where, msg))
     m = p["manifest"]
-    idx = source_index.index(p["source"], source_index.patterns(m))
+    pats = source_index.patterns(m)
+    idx = source_index.index(p["source"], pats)
     known = source_index.all_ids(idx)
     used = {"open": set()}
 
-    for rel, n, kind, i in annotations(p["pages"]):
+    if previous is not None:
+        old = previous["manifest"]
+        prior = source_index.index(previous["source"], source_index.patterns(old))
+        for key in sorted(set(prior["open"]) | set(prior.get("resolved", {}))):
+            if key not in idx["open"] and key not in idx.get("resolved", {}):
+                add("finding", "T4", m["source"], f"旧版问题 {key} 在新版来源中缺失，请核对编号和决策记录")
+            elif key in prior.get("resolved", {}) and key in idx["open"]:
+                add("finding", "T4", m["source"], f"旧版已决问题 {key} 在新版来源中重新待确认，请核对决策")
+        for text in sorted(set(old.get("confirmed_text", [])) - set(m.get("confirmed_text", []))):
+            add("finding", "W4", "manifest.json", f"旧版已确认文案「{text}」不在新版确认清单中，请核对变更依据")
+
+    pages = [(rel, strip_comments(src)) for rel, src in p["pages"]]
+    for rel, n, kind, i in annotations(pages):
         where = f"{rel}:{n}"
         if "${" in i or "+" in i:
             add("note", "N2", where, f"标注编号 '{i}' 是运行时才确定的，无法核对；能写死的编号请写死")
@@ -168,11 +189,11 @@ def check_parts(p, all_themes=None):
         if kind == "open":
             used["open"].add(i)
 
-    trace = p["trace"]
-    for q in sorted(idx.get("open", {})):
-        excused = any(q in line and re.search(r"不涉及|not covered", line, re.I) for line in trace.splitlines())
-        if q not in used["open"] and not excused:
-            add("error", "T2", m.get("trace") or "trace.md", f"待确认事项 {q} 既没有在原型里标出，也没有在追溯表中写明「不涉及」及原因")
+    question = source_index.id_pattern(pats["open"])
+    excused = {match.group(1) for line in p["trace"].splitlines()
+               if re.search(r"不涉及|not covered", line, re.I) for match in question.finditer(line)}
+    for q in sorted(set(idx["open"]) - used["open"] - excused):
+        add("error", "T2", m.get("trace") or "trace.md", f"待确认事项 {q} 既没有在原型里标出，也没有在追溯表中写明「不涉及」及原因")
 
     role_ids = {r.get("id") for r in m["roles"]}
     seen = set()
@@ -212,12 +233,19 @@ def check_parts(p, all_themes=None):
     for st in m.get("states", []):
         if st not in p["source"]:
             add("finding", "C1", "manifest.json", f"状态「{st}」在来源中没有出现：确认来源是否定义了它")
-    shown = "\n".join([src for _, src in p["pages"]] + [p["rules"], json.dumps(p["scenarios"], ensure_ascii=False)])
+    shown = "\n".join([src for _, src in pages] + [strip_comments(p["rules"]), json.dumps(p["scenarios"], ensure_ascii=False)])
     for t in m.get("confirmed_text", []):
         if t not in p["source"]:
             add("finding", "W2", "manifest.json", f"已确认文案「{t}」在来源中没有出现：不要把建议文案列为已确认")
         if t not in shown:
             add("error", "W1", "manifest.json", f"已确认文案「{t}」没有在页面、规则或场景数据中原样出现")
+    for rel, src in pages:
+        for pattern in PROPOSAL_TEXT:
+            for match in pattern.finditer(src):
+                text = match.group(1).strip()
+                if text in m.get("confirmed_text", []):
+                    line = src.count("\n", 0, match.start()) + 1
+                    add("error", "W3", f"{rel}:{line}", f"已确认文案「{text}」被标为建议，请核对标注")
 
     for rel, src in p["pages"] + [(m.get("rules") or "rules.js", p["rules"])]:
         for n, line in enumerate(src.splitlines(), 1):
@@ -233,12 +261,17 @@ def check_parts(p, all_themes=None):
     return out
 
 
-def check(manifest_path):
+def check(manifest_path, previous=None):
+    path = manifest_path
     try:
-        parts = B.load(manifest_path)
-    except (B.BuildError, json.JSONDecodeError) as e:
-        return [("error", "M1", str(manifest_path), str(e))]
-    return check_parts(parts)
+        parts = B.load(path)
+        baseline = None
+        if previous:
+            path = previous
+            baseline = B.load(path)
+    except (B.BuildError, OSError, json.JSONDecodeError) as e:
+        return [("error", "M1", str(path), str(e))]
+    return check_parts(parts, previous=baseline)
 
 
 def report(items):
@@ -272,6 +305,7 @@ MUTATIONS = [
     ("C1", "manifest 声明了来源中没有的状态", lambda p: p["manifest"]["states"].append("报废")),
     ("W1", "已确认文案没在页面出现", lambda p: p["manifest"]["confirmed_text"].append("待确认事项")),
     ("W2", "把建议文案列为已确认", lambda p: p["manifest"]["confirmed_text"].append("借用成功啦")),
+    ("W3", "已确认文案被标为建议", lambda p: _page(p, lambda s: s.replace('label: "设备"', 'label: "设备", proposal: "FR-B01"'))),
     ("B1", "页面请求外部资源", lambda p: _page(p, lambda s: s + '\nfetch("https://example.com/api");\n')),
     ("N1", "验收场景未覆盖", lambda p: p.update(scenarios=p["scenarios"][:1])),
     ("N2", "动态拼出的标注编号", lambda p: _page(p, lambda s: s.replace('data-open="Q-01"', 'data-open="${q}"'))),
@@ -293,7 +327,7 @@ DESIGN_MUTATIONS = [
     ("D4", "页面写死颜色", lambda p: _page(p, lambda s: s + '\nvar t = \'<p style="color: #ff0000">x</p>\';\n')),
 ]
 THEME_MUTATION = ("B2", "主题文字对比度不足")
-ALL_CODES = {"T1", "T2", "T3", "S1", "S3", "S4", "C1", "C2", "W1", "W2", "B1", "B2", "N1", "N2", "N3", "M1", "D1", "D2", "D3", "D4"}
+ALL_CODES = {"T1", "T2", "T3", "T4", "S1", "S3", "S4", "C1", "C2", "W1", "W2", "W3", "W4", "B1", "B2", "N1", "N2", "N3", "M1", "D1", "D2", "D3", "D4"}
 
 
 def selftest():
@@ -312,6 +346,13 @@ def selftest():
         covered |= {code} if hit else set()
         bad += not hit
         print(f"  {'DETECTED' if hit else 'MISSED  '}  {code:<3} {what}" + ("" if hit else f"（实际：{sorted(got)}）"))
+    revised = copy.deepcopy(base)
+    revised["source"] = revised["source"].replace("Q-02", "Q-20")
+    revised["manifest"]["confirmed_text"].pop()
+    for level, code, _, message in check_parts(revised, previous=base):
+        if level == "finding" and code in ("T4", "W4"):
+            covered.add(code)
+            print(f"  DETECTED  {code:<3} {message}")
     designed = _designed()
     clean = check_parts(designed)
     if clean:
@@ -351,13 +392,14 @@ def selftest():
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Check a saan-prototype source directory")
     ap.add_argument("manifest", nargs="?")
+    ap.add_argument("--previous", help="同一原型修订前的完整目录中的 manifest.json，用于比对问题编号和已确认文案")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args(argv)
     if a.selftest:
         return selftest()
     if not a.manifest:
         ap.error("需要 manifest.json 路径，或 --selftest")
-    return report(check(a.manifest))
+    return report(check(a.manifest, previous=a.previous))
 
 
 if __name__ == "__main__":

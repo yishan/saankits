@@ -1,6 +1,6 @@
 # Briefing and As-Is Specification Templates
 
-Use **Template 1 (Pass 1: System Overview Briefing)** for broad onboarding. Use **Template 2 (Pass 2: As-Is Module Specification)** for a requested breakdown or change baseline. For a single doubt or a correction, give the narrow answer and evidence directly. Omit unsupported detail. Preserve existing question IDs across passes and use `OQ-*` only for new local questions when no project convention exists.
+Use **Template 1 (Pass 1: System Overview Briefing)** for broad onboarding. Use **Template 2 (Pass 2: As-Is Module Specification)** for a requested breakdown or change baseline. For a single doubt or a correction, give the narrow answer and evidence directly. Omit unsupported detail. Preserve existing question IDs across passes, including `OQ-*`. Use `Q-NN` for new handoff questions unless the project specifies another convention.
 
 Follow the user's requested language (or the language of the request). Both English and Chinese structures are provided below.
 

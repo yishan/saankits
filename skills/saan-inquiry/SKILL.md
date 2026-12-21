@@ -3,7 +3,7 @@ name: saan-inquiry
 description: "Think through an unclear problem, challenge a proposed solution or compare choices in dialogue. Find what would change the decision and choose the next useful check. Prefer saan-xray for inspecting an existing system, saan-discovery for customer interviews or synthesis, and saan-prd-writing for a PRD. Skip the interview for clear execution or editing tasks. Triggers on: help me think, thinking partner, think this through, challenge my plan, what am I missing, blind spots, why is this happening, should I, hard decision, 帮我想想, 挑战我的思路, 理一理思路, 问题澄清, 追问, 盲点探索, 系统思考, 决策梳理, 我该怎么选, 哪里不对."
 metadata:
   author: Yishan
-  version: "0.2.0"
+  version: "0.2.1"
 ---
 
 # Saan Inquiry
@@ -81,6 +81,8 @@ A validation plan is still pending. When the user brings results back, recall th
 When another check is needed, pass along the question in the user's words, its existing ID if any, the evidence so far and what would change the decision. Point to the smallest relevant source, such as a system trace for current behavior (optionally `saan-xray`) or an operator's walkthrough for actual practice (optionally `saan-discovery`). Do not launch a sequence of skills by default.
 
 Save a short note only when requested or part of the task. Include agreed decisions, proposed actions and review conditions in the user's chosen location.
+
+For a saved project handoff, use `01-inquiry/` only as a default in a new shared workspace. Keep source references (`S-NN`), exact confirmed wording and the original question IDs and status. Check the project notes before assigning a new `Q-NN` above the highest number, including closed items. Flag collisions instead of renumbering. A tentative judgment leaves the question open. Ordinary dialogue needs no files, peer skills or `.saan/` index.
 
 ## Examples and quality check
 

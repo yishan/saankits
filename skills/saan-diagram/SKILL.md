@@ -3,7 +3,7 @@ name: "saan-diagram"
 description: "Create consistent business diagrams from descriptions, requirements, or whiteboard screenshots. Use for business architecture, process flows, role handoffs, data relationships, and milestones in English or Chinese. Render HTML/SVG/PNG; publish to a Feishu/Lark whiteboard when requested. Not for sequence diagrams, state machines, physical database schemas, or task-level Gantt charts. Triggers on: business diagram, architecture diagram, process flow, flowchart, swimlane, role handoff, data flow diagram, entity relationship, org chart, fishbone, quadrant, milestone timeline, whiteboard screenshot, Feishu or Lark whiteboard, 画个图, 业务架构图, 系统架构图, 流程图, 泳道图, 数据流图, 实体关系图, 组织架构图, 鱼骨图, 四象限, 里程碑图, 飞书画板."
 metadata:
   author: "Yishan"
-  version: "1.7.0"
+  version: "1.7.1"
 ---
 
 # Saan Diagram
@@ -58,6 +58,14 @@ Infer the diagram type from the request and source. Unless specified, use horizo
 - Only when whiteboard delivery is selected, run `python3 scripts/wb_publish.py --probe` and read `guides/feishu.md`. Local rendering does not require a Feishu probe.
 - A supplied board target and append instruction authorize that write. Overwriting existing content requires explicit approval. Without an external target, deliver local files and clarify the destination if publishing is still needed.
 
+## Project handoff
+
+Keep requested or existing paths. Default to `04-diagrams/<slug>.yaml` for new shared projects. Use the supplied files directly, without peer skills or a `.saan/` index.
+
+- Map stable node and edge IDs to relevant source, `FR-*` and `AC-NN` references in YAML comments. For JSON use accompanying notes. Account for upstream `Q-NN` by original ID, including prerequisites and omitted paths with reasons. Keep unknown branches out of the business graph. Preserve confirmed wording verbatim. If it will not fit, reference the full wording in notes and distinguish any short caption.
+- Match findings to existing questions first. For genuinely new gaps check the project ledger and append above the highest Q including closed rows. Flag collisions. Never edit the PRD or accept a finding just to clear lint.
+- On an approved PRD change, compare the affected Q and diff with the current spec. Update only affected comments, nodes, edges and checks. Keep resolved IDs as history, remove stale pending notes and verify unrelated paths and confirmed labels survived. Regenerate requested outputs and inspect findings and artifact statuses even on failure.
+
 ## Workflow
 
 Run commands from the installed skill root, or use absolute paths to its scripts and resources.
@@ -110,7 +118,7 @@ Use the actual finding text for `match`; keep it aligned if labels or language c
 
 For approval, audit, and swimlane flows, consider `verify`. `verify: {}` enables default checks, including disconnected business steps. Separation of duties uses node `actor` values or explicitly declared `column_semantics: roles`; stage columns do not imply roles. Verification checks declarations in the graph, not real system permissions. Read `--guide verify` when needed.
 
-Renderer exit codes: `0` success, `1` layout errors, `2` unconfirmed business findings, `3` invalid spec, `4` failed or incomplete artifacts. `<slug>.result.json` records validation and artifact statuses; a printed file path alone is not evidence of successful generation.
+Renderer exit codes: `0` success, `1` layout errors, `2` unconfirmed business findings, `3` invalid spec, `4` failed or incomplete artifacts. Read `exit_code`, `findings` and `artifacts` in `<slug>.result.json`. Layout errors can coexist with business findings. For a check without rendering use `--lint --result-json <slug>.result.json`. Report that as validation only.
 
 ## Delivery
 

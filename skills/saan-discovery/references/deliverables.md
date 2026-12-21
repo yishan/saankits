@@ -40,7 +40,11 @@ Evidence status: observed/record-backed; participant report; inference; conflict
 
 ### Gap queue
 
-`Question ID | gap / neutral question | affected decision | respondent | prerequisite | useful evidence | status`
+For a numbered handoff use a Markdown table. Keep the literal ID first, affected decision or rule IDs third and status last. Adapt the middle columns to the research task.
+
+| ID | Gap / neutral question | Affected decision | Respondent | Prerequisite | Useful evidence | Status |
+|---|---|---|---|---|---|---|
+| Q-02 | How early can a reservation be made? | FR-C08 | Unassigned | Identify policy owner | Current policy | Open |
 
 Statuses can be: open, answered but unverified, evidence checked, conflicting, awaiting another role, explicitly deferred, or not applicable with reason. Use local-language labels. A proposed role is not an agreed assignment; an inferred deadline is not a commitment.
 

@@ -108,6 +108,3 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
  .site-footer>span:first-child{flex-basis:100%}
  .two,.grammar,.route{grid-template-columns:minmax(0,1fr)}
 }
-.release-links{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;color:var(--muted);font-size:14px;line-height:1.7}
-.release-link,.release-links a{color:var(--accent);font-size:14px}
-h1+.release-links{margin-top:16px}

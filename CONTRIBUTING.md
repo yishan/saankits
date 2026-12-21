@@ -32,13 +32,10 @@ The Claude Code plugin display name is Saan Kits. Both `.claude-plugin` manifest
 
 ## Versions and tags
 
-Each skill keeps its own `metadata.version`. `.claude-plugin/plugin.json` carries the collection version.
-
-Use namespaced tags from now on: `saankits/vX.Y.Z` for the collection and `saan-<name>/vX.Y.Z` for a skill. The existing `v1.0.0` tag and its GitHub release mark Saan Diagram from before the collection existed. Keep them as they are, and do not create new bare `v*` tags.
+Version and release each skill independently. Leave the collection unversioned in the plugin manifests and on the site. Use `saan-<name>/vX.Y.Z` for new tags. Preserve historical tags and releases, including the original Saan Diagram `v1.0.0`.
 
 - A change that reaches a skill's users bumps that skill's `metadata.version` in the same PR, and its guide records the change under a version heading. Do not leave an "Unreleased" section on `main`.
-- Bump the collection version when any skill's version changes: minor when a skill is added or a skill has a minor or major release, patch for fixes and docs only, and major when a skill is removed or a plugin or skill identifier changes.
-- Update the version label on the skill's site page with the version. `scripts/sync_page.py` does this for Saan Diagram; edit the other pages by hand.
+- Update the skill's version on both overview pages and both localized skill pages. Keep release notes in the skill guides and GitHub Releases. The site displays only the current version of each skill.
 - Tag a release on the merge commit that carries the new version. Publish a GitHub Release for the latest version of each skill, with that skill's directory attached as `saan-<name>-vX.Y.Z.zip` for Claude.ai upload.
 
 ## Check a change

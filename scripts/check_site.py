@@ -116,6 +116,13 @@ def main():
     # Verify every skill's SKILL.md version matches its English/Chinese pages and homepage badges
     home_en = (SITE / 'index.html').read_text(encoding='utf-8')
     home_zh = (SITE / 'zh' / 'index.html').read_text(encoding='utf-8')
+    for home in (home_en, home_zh):
+        intro = home.split('<ul class="skill-list"', 1)[0]
+        assert not re.search(r'\bv\d+\.\d+\.\d+\b', intro), 'Only individual skills have versions'
+    for path, page in pages.items():
+        assert 'release' not in page.ids and SITE / 'releases' not in path.parents, (
+            f'{path}: keep release notes in the skill guides and GitHub Releases'
+        )
     for skill_dir in sorted((ROOT / 'skills').glob('saan-*')):
         short = skill_dir.name.removeprefix('saan-')
         skill_md = (skill_dir / 'SKILL.md').read_text(encoding='utf-8')

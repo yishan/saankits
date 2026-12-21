@@ -16,10 +16,10 @@ Before clicking through any live application:
 | Top/side navigation, tabs, breadcrumbs | Allowed | Allowed |
 | Search, filter dropdowns, sorting, pagination | Allowed | Allowed |
 | Opening detail views, read-only drawers/modals | Allowed | Allowed |
-| Opening "New / Edit" modal to inspect fields, then clicking **Cancel / Close** | Allowed (do not submit) | Allowed |
-| Submitting forms with empty/boundary values to read validation errors | **Blocked** (unless pure client-side & non-submitting) | Allowed with `XRAY-TEST-*` data |
+| Opening "New / Edit" to inspect fields, then closing | Only if no creation, autosave or other effect | Within the authorized test scope |
+| Submitting forms with empty/boundary values to read validation errors | **Blocked** | Allowed with `XRAY-TEST-*` data |
 | Creating, editing, or transitioning test records | **Blocked** | Allowed on `XRAY-TEST-*` records only |
-| Destructive, financial, or external actions (`Deleteexisting`, `Pay`, `Send email/SMS`, `Publish`) | **Blocked** | **Blocked** without per-action user confirmation |
+| Destructive, financial, or external actions (`Delete`, `Pay`, `Send email/SMS`, `Publish`) | **Blocked** | **Stop before the action** |
 
 ### 1.2 4-Step UI Walk Sequence
 1. **Shell & Navigation Pass:**
@@ -27,12 +27,12 @@ Before clicking through any live application:
    - Group navigation items into business modules (`Module → Function`).
 2. **List & Filter Pass (High-Signal Shortcut):**
    - List pages reveal the domain model fast:
-     - **Status tabs / filter dropdowns** expose the object's state enum (e.g., *Draft, Pending Approval, In Use, Released, Cancelled*).
+     - **Status tabs / filter dropdowns** show labels available to this role. Check the implementation for omitted or grouped states.
      - **Table columns** expose primary business attributes and identifiers.
-     - **Row-level actions** expose which operations are allowed in each status.
+     - **Row-level actions** show which controls are offered. Verify actual permission checks separately.
 3. **Detail & Form Pass:**
    - Open 1–2 representative detail views to see status timelines, sub-tables (child entities), and audit logs.
-   - Open the creation/action form (and cancel in `Observe-only` mode) to record field labels, input controls, required markers (`*`), default values, helper text, and unit/format hints.
+   - Where safe, inspect form fields, required markers (`*`), default values, helper text and unit/format hints. Otherwise use a captured form or its source.
 4. **Role & State Comparison (When Multiple Accounts or Sandbox Are Available):**
    - Compare what changes across roles (hidden menu items, disabled buttons, masked columns, data scope filters).
    - In `Sandbox / Test-walk` mode, walk one test record from creation to completion/cancellation and record the exact state transitions and validation messages.
@@ -66,8 +66,14 @@ When both a running system (or screenshots) and the codebase are available, cros
 1. **Map UI Terms to Code Identifiers:**
    - Record a compact glossary when names diverge (e.g., UI says *"Released / 已释放"*, API returns `EXPIRED`, DB column is `status = 4`).
 2. **Spot Discrepancies Explicitly:**
-   - **Code-only (Hidden/Unreleased/Legacy):** A route, status enum, or validation rule exists in code, but no active UI entry triggers it.
+   - **Code-only:** A route or rule lacks an entry in the inspected view. Check role, feature flag and version before inferring it is unused.
    - **UI-only (Stub/Mock/Broken):** A button, filter, or tab renders in the UI, but its handler is empty, mocked, or unconnected.
-   - **Rule Mismatch:** Frontend form hint says *"up to 4 hours"*, while backend validator allows up to 240 minutes or checks a different condition.
+   - **Rule mismatch:** Normalize units before comparing boundaries. A four-hour inclusive limit matches ≤240 minutes. A guard rejecting exactly 240 minutes would disagree.
 3. **Fill UI Blind Spots from Code:**
-   - Use backend jobs and permission guards to answer questions the UI walk left as `[Inferred]` (such as exact timeout thresholds, validation execution order, or admin-only actions), upgrading their tag to `[Observed-Code]`.
+   - Cite the exact guard or write as `[Observed-Code]`. Keep the UI finding and any unobserved runtime effect separate.
+
+## 4. Test the interpretation behind a question
+
+Suppose someone asks whether “Released” means a guest checked out. The booking screen offers that label. Trace who or what can write the state, including alternate transitions such as a timeout. If both checkout and timeout set it, the label alone cannot distinguish them. The next useful check is the event for that booking, with its actor and trigger. A generic request for more screenshots would add little.
+
+If the user wants to explore together, explain the choice in their terms. “To explain this booking, I’d check its event history first. To plan a migration, I’d map every release path. Which outcome do you need?” Skip this question when the goal is known. If the record is unavailable, give the supported answer and identify the missing evidence without performing a transition.

@@ -7,6 +7,7 @@ __pycache__/
 !page/**/*.html
 !skills/saan-prototype/runtime/*.html
 !tests/**/results/**/*.html
+!tests/saan-xray/fixtures/expense-claim/ui.html
 *.wb.json
 *.openapi.json
 *.board.png

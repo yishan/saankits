@@ -23,6 +23,8 @@ Static pages for the collection, published at [kits.yishan.app](https://kits.yis
 
 The overview page forwards old `/#anchor` links to `/diagram/#anchor`, except its own `#collection-install` section. Each new skill gets its own second-level directory and a row on the overview page. Keep the localized skill count in sync with that list. Skill text aligns with the main heading; decorative circles and a connecting line sit in the left gutter.
 
+Keep Saan Kits unversioned. Show each skill's current version on the overview and detail pages in both languages. Keep change histories in the skill guides and GitHub Releases.
+
 ## Local preview
 
 From the repository root:

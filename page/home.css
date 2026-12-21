@@ -11,11 +11,16 @@
   --paper:#15171B; --sheet:#1D2026; --ink:#E8EAED; --muted:#A0A7B3; --line:#33373F; --node:#262A31; --node-hover:#3A3F4B; --code:#1D2026; --accent:#7FA6FF; color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.7;
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.7;overflow-x:clip;
   padding-left:max(40px,env(safe-area-inset-left,0px));padding-right:max(40px,env(safe-area-inset-right,0px))}
 main{max-width:660px;margin:0 auto;padding-block:40px calc(64px + env(safe-area-inset-bottom,0px))}
 h1{margin:0;font-family:var(--f-display);font-weight:900;font-size:clamp(44px,9vw,72px);line-height:1.1;letter-spacing:-.015em}
 .lead{margin:16px 0 0;font-size:18px;color:var(--muted);text-wrap:balance}
+.skills-map{margin:28px 0 0;width:min(920px,calc(100vw - 80px));position:relative;left:50%;transform:translateX(-50%);display:grid;gap:10px}
+.skills-map-frame{display:block;width:100%;background:#FFFFFF;border:1px solid var(--line);border-radius:10px;padding:10px;text-decoration:none;transition:border-color .15s ease-out,box-shadow .15s ease-out}
+.skills-map-frame img{display:block;width:100%;height:auto;border-radius:4px}
+.skills-map-caption{margin:0;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px}
+.skills-map-caption a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 .workflow-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:32px 0 0}
 .workflow-bar[hidden]{display:none}
 .workflow-chip{appearance:none;border:1px solid var(--line);background:var(--sheet);color:var(--muted);font:13px/1.4 var(--f-body);padding:6px 12px;border-radius:999px;cursor:pointer;min-height:34px;transition:color .15s ease-out,background-color .15s ease-out,border-color .15s ease-out,transform .12s ease-out}
@@ -49,6 +54,8 @@ h1{margin:0;font-family:var(--f-display);font-weight:900;font-size:clamp(44px,9v
 pre{font-family:var(--f-mono);font-size:13px;line-height:1.7}
 .hero-top{margin-bottom:32px}
 @media(hover:hover) and (pointer:fine){
+  .skills-map-frame:hover{border-color:var(--node-hover);box-shadow:0 6px 20px rgba(31,35,41,.06)}
+  .skills-map-caption a:hover{color:var(--ink)}
   .workflow-chip:not([aria-pressed="true"]):hover{color:var(--ink);border-color:var(--node-hover)}
   .skill:hover::before{border-color:var(--accent);background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 16%,transparent)}
   .skill h2 a:hover{text-decoration:underline;text-underline-offset:4px}
@@ -62,6 +69,8 @@ pre{font-family:var(--f-mono);font-size:13px;line-height:1.7}
 @media(max-width:560px){
  body{padding-left:max(32px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
  main{padding-top:24px}
+ .skills-map{width:100%;left:0;transform:none}
+ .skills-map-frame{padding:6px;border-radius:8px}
  .skill-list{--marker-offset:24px}
  .workflow-chip{min-height:40px;padding:8px 14px}
 }

@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@900&family=JetBrains+Mono:wght@400&display=swap">
-<link rel="stylesheet" href="../home.css?v=2">
+<link rel="stylesheet" href="../home.css?v=4">
 <link rel="stylesheet" href="../site.css?v=2">
 <script src="../site.js" defer></script>
 <script>
@@ -41,6 +41,15 @@
   </div>
   <h1>Saan Kits</h1>
   <p class="lead">一套覆盖日常产品工作的 AI 技能：从理清模糊问题、摸底存量系统，到业务调研、需求规格、评审原型与业务图示。</p>
+  <figure class="skills-map" aria-labelledby="skills-map-caption">
+    <a class="skills-map-frame" href="../img/skills-map-zh.png" target="_blank" rel="noopener">
+      <img src="../img/skills-map-zh.png" width="1184" height="697" alt="Saan Kits 技能协作关系图：展示澄清与摸底（saan-inquiry、saan-xray）、业务调研（saan-discovery）、需求规格（saan-prd-writing）与原型与图示（saan-prototype、saan-diagram、saan-mermaid）四个阶段的衔接关系与三种常见组合路径。">
+    </a>
+    <figcaption id="skills-map-caption" class="skills-map-caption">
+      <span>由 <a href="../diagram/zh/">Saan Diagram</a> 绘制 · 每个技能也可独立使用</span>
+      <a href="../img/skills-map-zh.png" target="_blank" rel="noopener">查看大图</a>
+    </figcaption>
+  </figure>
   <div class="workflow-bar" data-workflow-filter role="group" aria-label="按当前任务筛选技能" hidden>
     <button type="button" class="workflow-chip" data-scenario="all" aria-pressed="true">全部</button>
     <button type="button" class="workflow-chip" data-scenario="think" aria-pressed="false">想法还不清楚</button>
@@ -51,7 +60,7 @@
   <p class="skill-count">7 个技能 · 按产品工作流排列</p>
   <ul class="skill-list" role="list">
     <li class="skill" data-scenarios="think">
-      <div class="skill-meta"><span class="skill-step">01 · 澄清问题</span><span class="skill-ver">v0.1.1</span></div>
+      <div class="skill-meta"><span class="skill-step">01 · 澄清问题</span><span class="skill-ver">v0.2.0</span></div>
       <h2><a href="../inquiry/zh/">Saan Inquiry</a></h2>
       <p>遇到一个说不清的问题，或在几个选择之间拿不定主意时，从一段对话开始。它会帮你拆开事实和猜测，看看是否漏掉了别的解释。</p>
       <p class="fit">聊到足以做决定时，整理当前判断和下一步；有了新结果，再一起回头看。</p>
@@ -59,15 +68,15 @@
       <a class="more" href="../inquiry/zh/">查看对话示例与使用方法</a>
     </li>
     <li class="skill" data-scenarios="legacy spec">
-      <div class="skill-meta"><span class="skill-step">02 · 摸底现状</span><span class="skill-ver">v0.1.1</span></div>
+      <div class="skill-meta"><span class="skill-step">02 · 摸底现状</span><span class="skill-ver">v0.2.0</span></div>
       <h2><a href="../xray/zh/">Saan X-Ray</a></h2>
-      <p>接手缺少文档的存量系统或历史项目时，通过运行界面（浏览器 / Computer Use）、代码库或截图做一次业务透视，先给你一份几分钟就能读完的系统概览简报。</p>
+      <p>接手存量系统时，从界面、代码或截图梳理业务全貌。已有具体疑问时，直接追查一条规则或一次状态变化。</p>
       <p class="fit">线上默认只读漫游，严格区分实测事实、合理推断与未见盲区；需要改某个模块时，再按需提取对齐 PRD 的现状规格与状态流转表。</p>
       <div class="copy-row"><pre id="code-xray"><code>npx skills add yishan/saankits <span class="nb">--skill saan-xray</span></code></pre><button type="button" class="copy" data-copy="xray" aria-label="复制 Saan X-Ray 安装命令" hidden></button></div>
       <a class="more" href="../xray/zh/">查看两阶段透视流程与安全模式</a>
     </li>
     <li class="skill" data-scenarios="think spec">
-      <div class="skill-meta"><span class="skill-step">03 · 业务调研</span><span class="skill-ver">v0.2.1</span></div>
+      <div class="skill-meta"><span class="skill-step">03 · 业务调研</span><span class="skill-ver">v0.3.0</span></div>
       <h2><a href="../discovery/zh/">Saan Discovery</a></h2>
       <p>准备访谈时，帮你确定该问什么；拿到记录后，整理实际做法、遇到的困难和还没问清的事。适用于消费者、企业和公共服务调研。</p>
       <p class="fit">如果已有产品，还会对照客户的做法，梳理哪些需求可以满足、哪些需要进一步核实。结果可整理为访谈提纲、调研纪要和补问清单。</p>

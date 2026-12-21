@@ -4,7 +4,9 @@
     python3 scripts/build.py path/to/prototype/manifest.json [-o out.html] [--theme NAME]
 """
 import argparse
+import html
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -25,6 +27,22 @@ def themes():
     return {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((SKILL / "themes").glob("*.json"))}
 
 
+def _resolve_in_root(root, rel):
+    if not isinstance(rel, str) or not rel.strip():
+        raise BuildError(f"manifest 路径无效：{rel!r}")
+    p = Path(rel)
+    if p.is_absolute():
+        raise BuildError(f"manifest 路径不能是绝对路径：{rel}")
+    root_resolved = Path(root).resolve()
+    try:
+        resolved = (root_resolved / p).resolve()
+    except (OSError, ValueError) as e:
+        raise BuildError(f"manifest 路径无效：{rel}") from e
+    if resolved == root_resolved or not resolved.is_relative_to(root_resolved):
+        raise BuildError(f"manifest 路径越界：{rel}")
+    return resolved
+
+
 def load(manifest_path):
     """Read the manifest and every file it names. Returns a dict of loaded parts."""
     mp = Path(manifest_path).resolve()
@@ -33,7 +51,9 @@ def load(manifest_path):
     missing = [k for k in REQUIRED if not m.get(k)]
     if missing:
         raise BuildError(f"manifest 缺少字段：{', '.join(missing)}")
-    read = lambda rel: (root / rel).read_text(encoding="utf-8")
+    if not isinstance(m["pages"], list):
+        raise BuildError("manifest 的 pages 必须是数组")
+    read = lambda rel: _resolve_in_root(root, rel).read_text(encoding="utf-8")
     try:
         wc = json.loads(read(m["worst_case"])) if m.get("worst_case") else None
         parts = {
@@ -61,8 +81,9 @@ def load(manifest_path):
             raise BuildError("manifest 的 labels 必须是字符串键值对对象")
     parts["design"] = None
     if m.get("design"):
+        design_path = _resolve_in_root(root, m["design"])
         try:
-            parts["design"] = design.load(root / m["design"])
+            parts["design"] = design.load(design_path)
         except ValueError as e:
             raise BuildError(str(e)) from e
     return parts
@@ -74,7 +95,7 @@ def themes_for(parts):
 
 
 def script_safe(text):
-    return text.replace("</script", "<\\/script").replace("<!--", "<\\!--")
+    return re.sub(r"</script", r"<\\/script", text, flags=re.IGNORECASE).replace("<!--", "<\\!--")
 
 
 def json_safe(text):
@@ -98,16 +119,25 @@ def build(manifest_path, out=None, theme=None):
             "design": None if not parts["design"] else {
                 "name": parts["design"]["name"], "version": parts["design"]["version"],
                 "components": {k: {"rule": v.get("rule", "")} for k, v in parts["design"]["components"].items()}}}
+    lang = m.get("language", "zh-CN")
+    if not isinstance(lang, str):
+        raise BuildError("manifest 的 language 必须是文字")
+    if not isinstance(m["title"], str):
+        raise BuildError("manifest 的 title 必须是文字")
     rt = SKILL / "runtime"
-    html = (rt / "shell.html").read_text(encoding="utf-8")
-    html = html.replace("@LANG@", m.get("language", "zh-CN")).replace("@TITLE@", m["title"])
-    html = html.replace("/*@CSS@*/", (rt / "runtime.css").read_text(encoding="utf-8"))
-    html = html.replace("/*@DATA@*/", json_safe(json.dumps(data, ensure_ascii=False)))
-    html = html.replace("/*@RUNTIME@*/", script_safe((rt / "runtime.js").read_text(encoding="utf-8")))
-    html = html.replace("/*@RULES@*/", script_safe(parts["rules"]))
-    html = html.replace("/*@PAGES@*/", "\n".join(f"/* {rel} */\n{script_safe(src)}" for rel, src in parts["pages"]))
+    doc = (rt / "shell.html").read_text(encoding="utf-8")
+    doc = doc.replace("@LANG@", html.escape(lang, quote=True)).replace("@TITLE@", html.escape(m["title"], quote=True))
+    doc = doc.replace("/*@CSS@*/", (rt / "runtime.css").read_text(encoding="utf-8"))
+    doc = doc.replace("/*@DATA@*/", json_safe(json.dumps(data, ensure_ascii=False)))
+    doc = doc.replace("/*@RUNTIME@*/", script_safe((rt / "runtime.js").read_text(encoding="utf-8")))
+    doc = doc.replace("/*@RULES@*/", script_safe(parts["rules"]))
+    pages = []
+    for rel, src in parts["pages"]:
+        header = script_safe(rel.replace("*/", "*\\/"))
+        pages.append(f"/* {header} */\n{script_safe(src)}")
+    doc = doc.replace("/*@PAGES@*/", "\n".join(pages))
     out = Path(out) if out else parts["root"].parent / "prototype.html"
-    out.write_text(html, encoding="utf-8")
+    out.write_text(doc, encoding="utf-8")
     return out
 
 

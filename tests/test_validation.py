@@ -229,5 +229,68 @@ class ValidationCLITests(unittest.TestCase):
                 self.assertIn(code, [c for c, _ in result["findings"]["layout"]])
 
 
+class OverlayFillValidationTests(unittest.TestCase):
+    def test_invalid_overlay_fills_raise_spec_error(self):
+        payload = '#EFF5FF"/><g data-injected-marker="1"/><rect fill="#EFF5FF'
+        for bad_fill in (payload, "#fff", "EFF5FF", "red", "   ", "#GGGGGG", 123, False, ["#EFF5FF"]):
+            with self.subTest(fill=bad_fill):
+                spec = single_node()
+                spec["overlays"] = [{"kind": "zone", "label": "Zone", "fill": bad_fill, "targets": ["step"]}]
+                with self.assertRaisesRegex(SpecError, r"overlays\[0\]\.fill"):
+                    r.build_spec(spec)
+
+    def test_direct_diagram_and_wb_dsl_reject_invalid_zone_fill(self):
+        payload = '#EFF5FF"/><g data-injected-marker="1"/><rect fill="#EFF5FF'
+        spec = single_node()
+        spec["overlays"] = [{"kind": "zone", "label": "Zone", "fill": payload, "targets": ["step"]}]
+        d = r.Diagram(spec)
+        with self.assertRaises(SpecError):
+            d.zone_fill(spec["overlays"][0])
+        with self.assertRaises(SpecError):
+            d.svg()
+        with self.assertRaises(SpecError):
+            r.to_wb_dsl(d)
+
+    def test_valid_and_empty_overlay_fills_render(self):
+        for fill in ("#EFF5FF", "#eff5ff", "", None):
+            with self.subTest(fill=fill):
+                spec = single_node()
+                ov = {"kind": "zone", "label": "Zone", "targets": ["step"]}
+                if fill is not None:
+                    ov["fill"] = fill
+                else:
+                    ov["fill"] = None
+                spec["overlays"] = [ov]
+                _, svg, *_ = r.build_spec(spec)
+                ET.fromstring(svg)
+                if fill:
+                    self.assertIn(f'fill="{fill}"', svg)
+
+    def test_cli_rejects_injected_overlay_fill_with_exit_three(self):
+        spec = single_node()
+        spec["overlays"] = [{
+            "kind": "zone",
+            "label": "Zone",
+            "fill": '#EFF5FF"/><g data-injected-marker="1"/><rect fill="#EFF5FF',
+            "targets": ["step"],
+        }]
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            source = root / "fill_case.json"
+            html_out = root / "fill_case.html"
+            svg_out = root / "fill_case.svg"
+            result_out = root / "fill_case.result.json"
+            source.write_text(json.dumps(spec), encoding="utf-8")
+            proc = subprocess.run(
+                [sys.executable, str(SCRIPTS / "render.py"), str(source),
+                 "-o", str(html_out), "--svg", str(svg_out), "--result-json", str(result_out)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(proc.returncode, 3, proc.stdout + proc.stderr)
+            self.assertEqual(json.loads(result_out.read_text())["status"], "invalid_spec")
+            self.assertFalse(svg_out.exists())
+            self.assertFalse(html_out.exists())
+
+
 if __name__ == "__main__":
     unittest.main()

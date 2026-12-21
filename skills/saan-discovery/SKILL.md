@@ -1,9 +1,9 @@
 ---
 name: saan-discovery
-description: "Guide interactive consumer (ToC), enterprise (ToB), and public-sector (ToG) discovery, prepare interviews, synthesize field notes, and target missing information using existing product logic. Use for customer or business discovery, user-journey and workflow research, interview preparation, and product-fit assessment. Produces progressively developed research briefs and follow-up questions before solution design or PRD writing. Triggers on: discovery, user research, customer interview, interview guide, interview prep, field notes, research synthesis, user journey, workflow research, product fit, ToB research, ToG research, 业务调研, 需求调研, 用户研究, 客户访谈, 访谈准备, 访谈提纲, 调研纪要, 调研纪要整理, 调研查漏, 现场调研."
+description: "Guide consumer, enterprise and public-sector research one topic at a time or produce a direct brief. Prepare role-specific interview guides, synthesize field notes, assess product fit and turn gaps into neutral follow-ups. Prefer saan-xray for system inspection and saan-inquiry for decisions without field research. Triggers on: discovery, user research, customer interview, interview guide, interview prep, field notes, research synthesis, user journey, workflow research, product fit, ToB research, ToG research, 业务调研, 需求调研, 用户研究, 客户访谈, 访谈准备, 访谈提纲, 调研纪要, 调研纪要整理, 调研查漏, 现场调研, 补访."
 metadata:
   author: Yishan
-  version: "0.2.1"
+  version: "0.3.0"
 ---
 
 # Saan Discovery
@@ -14,7 +14,7 @@ Help the user understand people's needs and actual behavior, how an organization
 
 Read the supplied materials and any existing research brief before asking questions. Identify the research type (consumer/ToC, enterprise or public-sector/ToB/G, or mixed), intended decision, scope, participants, available time, and product/version context. Reuse known answers. Classify by who uses, pays, operates, and decides, not just the customer's ownership or industry. Read [Research context and interaction](references/research-context.md) when establishing or changing the type, scope, or interaction mode.
 
-Default to interactive development for an open-ended discovery request: propose a short, relevant topic outline, confirm the unsettled scope with the user, and expand one topic at a time. Ask one consequential question per turn, then use the answer to update the topic and choose the next question. A stated scope or previous agreement counts as confirmation; do not ask again. A proposed outline is not permission to invent its contents.
+For open-ended research, propose a short outline and expand one topic at a time. If the decision, respondent and available time already narrow the scope, start with a usable question for that person. Ask the researcher only about a choice or missing context they can supply. Reuse previous agreements.
 
 When the user explicitly requests a complete guide, direct synthesis, or an interim result without questions, deliver from the available evidence and list residual gaps. Missing information does not force a setup interview. A pending interactive question remains unanswered until a reply arrives; silence is not confirmation. Continue only independent work while waiting.
 
@@ -52,14 +52,21 @@ Expand only when the case or a product dependency warrants it: acquisition or re
 
 ## Run a gap-driven loop
 
-1. Extract or update known information and its source. Preserve material disagreement instead of merging it into one rule.
-2. Identify gaps that could change scope, responsibility, approval authority, data validity, product fit, or acceptance.
-3. Order gaps by prerequisites and consequence. Resolve the object or business meaning before asking its dependent configuration questions.
-4. Route each gap to a suitable role and useful evidence. If the user does not know, create a customer follow-up instead of pressing them to guess. A proposed respondent is not an assigned owner.
-5. In interactive mode, ask one main question about the active topic and wait for the answer before its dependent probes. Offer small choices for research scope or order, with free text and an unknown/defer path; do not preselect factual customer answers. Use a small batch only when the user requests it or the questions are independent and easy to answer. A complete visit guide may be longer but separates must-ask questions from conditional probes.
-6. After new information, briefly restate the learned facts and update the topic and question states. Confirm consequential interpretations or changed scope, not every sentence. Propose the next relevant topic; let the user continue, correct, skip, or request an interim artifact. Preserve source IDs, resolutions, and the session's agreed scope so another session can continue without restarting.
+Start from the decision a missing fact could change. Reuse source locators, question IDs and evidence limits from existing notes, system findings or earlier dialogue. Check available records first. Keep a hypothesis open even if it comes from a polished handoff.
 
-Each question addresses one idea and has a clear purpose. Internal notes connect it to a gap and decision. Customer-facing questions contain only the context needed to answer. Do not expose an internal hypothesis as an established customer rule.
+Select the highest-impact gap whose prerequisites are met. Establish what the object or event means before asking about dependent rules. Match the next move to whoever can answer:
+
+| Who can resolve it? | What to do |
+|---|---|
+| Researcher choosing focus or order | Recommend where to spend the time and why. Offer a meaningful alternative with its tradeoff, free text and a way to defer. Skip settled choices. |
+| Participant describing an experience | Give one neutral opener about a concrete occasion. Follow the person's own words. Keep suggested explanations and product assumptions out of the question. |
+| Another role or a missing record | Note the affected decision, suitable respondent and specific evidence to seek. Continue with what the present person can know. A suggested role is not an assignment. |
+
+Before wording a question, check each action it assumes against what **this participant** is known to have done or witnessed. A screen, event or secondhand account does not establish who saw it. When exposure is unclear, start with how the person learned what happened. Introduce specific wording or ask for an interpretation only if they mention seeing it.
+
+In dialogue, ask one main question and wait before its dependent probes. Batch only independent prompts when useful or requested. In a guide, show what answer would trigger each important follow-up and when to skip it. Separate what the interviewer can read aloud from internal hypotheses and verification notes.
+
+After an answer, show the short finding or revised question it enables. Retire superseded probes and retain unresolved parts under their original IDs. If the attendee changes, rebuild only the prompts that depended on that person's firsthand knowledge. Let the user correct, skip, switch topics or request an interim artifact without another setup round.
 
 ## Use interviews to learn, then validate
 

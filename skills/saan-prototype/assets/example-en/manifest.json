@@ -1,0 +1,15 @@
+{
+  "title": "Device Borrowing · Review Prototype (Example)",
+  "source": "source.md",
+  "language": "en",
+  "timezone": "UTC",
+  "theme": "neutral",
+  "roles": [{"id": "alice", "label": "Employee A"}, {"id": "bob", "label": "Employee B"}],
+  "states": ["Available", "Borrowed"],
+  "confirmed_text": ["Devices", "Available", "Borrowed"],
+  "rules": "rules.js",
+  "scenarios": "scenarios.json",
+  "worst_case": "worst-case.json",
+  "pages": ["pages/devices.js"],
+  "trace": "trace.md"
+}

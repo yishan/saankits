@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SKILL = ROOT / "skills" / "saan-prototype"
 EXAMPLE = SKILL / "assets" / "example" / "manifest.json"
+EXAMPLE_EN = SKILL / "assets" / "example-en" / "manifest.json"
 
 
 _CACHE = {}
@@ -87,6 +88,9 @@ class ThemeTests(unittest.TestCase):
         self.assertEqual(sorted(self.THEMES), ["blue", "dark", "neutral"])
         for name, t in self.THEMES.items():
             self.assertEqual(mod("contrast").problems(t), [], name)
+            self.assertIsInstance(t["label"], dict, name)
+            self.assertTrue(t["label"].get("zh-CN"), name)
+            self.assertTrue(t["label"].get("en"), name)
 
     def test_low_contrast_is_reported(self):
         t = dict(self.THEMES["neutral"], text="#C0C4CA")
@@ -219,6 +223,36 @@ class BuildTests(unittest.TestCase):
         self.assertNotIn("<", raw)
         self.assertEqual(json.loads(raw)["worst_case"]["note"], note)
 
+    def test_english_example_builds_offline_with_en_language(self):
+        html = mod("build").build(EXAMPLE_EN, self.out).read_text(encoding="utf-8")
+        self.assertIn('<html lang="en">', html)
+        self.assertNotRegex(html, r"""(?:src|href)=["']https?://""")
+        self.assertNotIn("/*@", html)
+        data = json.loads(re.search(r'<script type="application/json" id="p-data">(.*?)</script>', html, re.S).group(1))
+        self.assertEqual(data["language"], "en")
+        self.assertEqual(data["labels"], {})
+        self.assertEqual(len(data["worst_case"]["data"]["devices"]), 40)
+
+    def test_manifest_labels_override_is_embedded_and_validated(self):
+        with tempfile.TemporaryDirectory() as td:
+            src = Path(td) / "proto"
+            src.mkdir()
+            for f in ("source.md", "rules.js", "scenarios.json", "worst-case.json", "trace.md"):
+                (src / f).write_text((EXAMPLE_EN.parent / f).read_text(encoding="utf-8"), encoding="utf-8")
+            (src / "pages").mkdir()
+            (src / "pages" / "devices.js").write_text((EXAMPLE_EN.parent / "pages" / "devices.js").read_text(encoding="utf-8"), encoding="utf-8")
+            m = json.loads(EXAMPLE_EN.read_text(encoding="utf-8"))
+            m["labels"] = {"scenario": "Scénario", "back": "Retour"}
+            (src / "manifest.json").write_text(json.dumps(m, ensure_ascii=False), encoding="utf-8")
+            html = mod("build").build(src / "manifest.json", self.out).read_text(encoding="utf-8")
+            data = json.loads(re.search(r'<script type="application/json" id="p-data">(.*?)</script>', html, re.S).group(1))
+            self.assertEqual(data["labels"], {"scenario": "Scénario", "back": "Retour"})
+            for bad in (["x"], {"scenario": 123}):
+                m["labels"] = bad
+                (src / "manifest.json").write_text(json.dumps(m, ensure_ascii=False), encoding="utf-8")
+                with self.assertRaises(mod("build").BuildError):
+                    mod("build").build(src / "manifest.json", self.out)
+
     def _copy_example(self, td, mutate_manifest=None):
         src = Path(td) / "proto"
         src.mkdir()
@@ -345,6 +379,9 @@ class CheckTests(unittest.TestCase):
     def test_example_is_clean(self):
         self.assertEqual(mod("check").check(EXAMPLE), [])
 
+    def test_english_example_is_clean(self):
+        self.assertEqual(mod("check").check(EXAMPLE_EN), [])
+
     def test_selftest_passes(self):
         r = subprocess.run([sys.executable, str(SKILL / "scripts" / "check.py"), "--selftest"], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout)
@@ -442,6 +479,14 @@ class RuntimeWorstCaseTests(unittest.TestCase):
         for token in ("data-bar-content", "setContent", "worst_case", "演示数据", "最坏情况", "p-worst-on", "p-worst-banner"):
             self.assertIn(token, js)
         for token in (".p-seg", ".p-worst-banner", ".p-table-wrap", ".p-scroll", ".p-table-foot", "overflow-wrap: anywhere", "white-space: nowrap"):
+            self.assertIn(token, css)
+
+    def test_runtime_has_localization_and_accessible_overlay_features(self):
+        js = (SKILL / "runtime" / "runtime.js").read_text(encoding="utf-8")
+        css = (SKILL / "runtime" / "runtime.css").read_text(encoding="utf-8")
+        for token in ("LOCALES", "D.labels", "themeLabel", "--p-changed-prefix", 'role="dialog"', 'aria-modal="true"', 'e.key !== "Escape"', "document.createElement(\"button\")"):
+            self.assertIn(token, js)
+        for token in ("--p-changed-prefix", "calc(100vw - 16px)", ".p-badge:focus-visible"):
             self.assertIn(token, css)
 
 

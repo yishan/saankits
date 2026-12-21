@@ -12,7 +12,10 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'page'
 # Built prototypes are shown in an iframe; they are checked against a fresh build, not as site pages.
-DEMOS = {'prototype/example.html': 'skills/saan-prototype/assets/example/manifest.json'}
+DEMOS = {
+    'prototype/example.html': 'skills/saan-prototype/assets/example/manifest.json',
+    'prototype/example-en.html': 'skills/saan-prototype/assets/example-en/manifest.json',
+}
 
 
 class Page(HTMLParser):

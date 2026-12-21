@@ -1,13 +1,11 @@
 # Site
 
-Static pages for the collection, published at [kits.yishan.app](https://kits.yishan.app/). Each page includes English and Chinese, selected from browser preferences on first visit.
+Static pages for the collection, published at [kits.yishan.app](https://kits.yishan.app/). All eight pages include English and Chinese, selected from browser preferences on first visit.
 
 | Path | Source | Content |
 |---|---|---|
 | `/` | `index.html` | Saan Kits overview |
 | `/zh/` | `zh/index.html` | Explicit Chinese overview |
-| `/releases/` | `releases/index.html` | Current release notes, worked example, guides and verification |
-| `/releases/zh/` | `releases/zh/index.html` | Explicit Chinese release notes |
 | `/diagram/` | `diagram/` | Saan Diagram introduction and gallery |
 | `/diagram/zh/` | `diagram/zh/index.html` | Explicit Chinese Diagram introduction |
 | `/mermaid/` | `mermaid/` | Saan Mermaid introduction and examples |
@@ -25,9 +23,7 @@ Static pages for the collection, published at [kits.yishan.app](https://kits.yis
 
 The overview page forwards old `/#anchor` links to `/diagram/#anchor`, except its own `#collection-install` section. Each new skill gets its own second-level directory and a row on the overview page. Keep the localized skill count in sync with that list. Skill text aligns with the main heading; decorative circles and a connecting line sit in the left gutter.
 
-## Publishing release notes
-
-Update both overview links and both release pages when the collection version in `.claude-plugin/plugin.json` changes. For each updated skill, link the overview of changes on its detail page to the matching example on the release page. Use the skill's own version for its GitHub release, link to the localized guide on main, and pin evidence links to the tested commit. Keep the example anchors identical across languages.
+Keep Saan Kits unversioned. Show each skill's current version on the overview and detail pages in both languages. Keep change histories in the skill guides and GitHub Releases.
 
 ## Local preview
 

@@ -2,11 +2,11 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-Turn briefs, research notes, existing specifications, and prototypes into PRDs for product, design, engineering, and test review. Write either a complete requirements specification or a scoped change within an existing project.
+Turn briefs, research notes, existing specifications, and prototypes into PRDs for product, design, engineering, and test review. Write a brief PRD, a scoped change within an existing project, or a complete requirements specification—and let the agent prompt you interactively to choose when you haven't specified a form.
 
 `SKILL.md` is the canonical English instruction entry point. The [introduction](https://kits.yishan.app/prd-writing/) includes English and Chinese and initially follows the browser language. Top-right controls switch language and choose system, light, or dark appearance. Manual choices are remembered in the current browser. Actual interaction and deliverables follow the requested language, falling back to the request language.
 
-Skill version: **1.3.0**.
+Skill version: **1.4.0**.
 
 ## Installation
 
@@ -19,6 +19,13 @@ npx skills add yishan/saankits --skill saan-prd-writing
 Installation is project-level by default. For manual installation, copy the complete `skills/saan-prd-writing/` directory into your agent's skills directory. Templates, references, and the worked example travel with the skill. Other Saan skills are optional.
 
 ## Usage
+
+Brief PRD:
+
+```text
+Use saan-prd-writing to write a brief PRD for bulk archiving on the purchase-request list.
+Cover current state, purpose with measurable goals, core business rules, edge cases, and acceptance criteria.
+```
 
 Complete specification:
 
@@ -50,12 +57,13 @@ You can start with incomplete materials. Scope, readers, and explicit source pre
 
 | Level | Organization |
 |---|---|
+| Brief PRD | Current state → purpose (with measurable goals) → business design and rules → edge cases and acceptance criteria → optional open decisions |
 | Full document | Document control and revisions → introduction → project overview → system overview → functional requirements → nonfunctional requirements → design constraints |
 | Function detail | Module responsibility and flow → business description → interface design → business fields → functional constraints; other information only when needed |
 | Rule | Condition/trigger → validation and processing → data/state result → feedback or exception |
 | Delivery review | Acceptance scenarios derived from confirmed rules; conflicts and gaps recorded as open decisions |
 
-A small change uses the compact form. Field tables retain five core columns: name, type, length/format, requiredness, and notes. Business fields do not automatically define a physical database schema.
+When drafting a new PRD without naming a form, the skill recommends the best fit and lets you choose interactively among **Brief PRD**, **Change specification**, and **Full specification**. A small change uses the compact form; a brief PRD keeps only the core alignment sections while preserving rule rigor, explicit state transitions, edge-case coverage, and traceable acceptance criteria. Field tables retain five core columns: name, type, length/format, requiredness, and notes. Business fields do not automatically define a physical database schema.
 
 Diagrams explain system boundaries, business flow, or interaction sequence. Their roles, fields, and states should agree with prototypes, tables, and rules. Without visual design, structure and interaction descriptions remain design inputs.
 
@@ -63,8 +71,9 @@ Diagrams explain system boundaries, business flow, or interaction sequence. Thei
 
 | Resource | English | 中文 |
 |---|---|---|
-| Complete requirements specification | [Full template](../../skills/saan-prd-writing/templates/specification.en.md) | [完整模板](../../skills/saan-prd-writing/templates/specification.zh-CN.md) |
+| Brief PRD | [Brief template](../../skills/saan-prd-writing/templates/brief.en.md) | [简版模板](../../skills/saan-prd-writing/templates/brief.zh-CN.md) |
 | Scoped change | [Change template](../../skills/saan-prd-writing/templates/change.en.md) | [变更模板](../../skills/saan-prd-writing/templates/change.zh-CN.md) |
+| Complete requirements specification | [Full template](../../skills/saan-prd-writing/templates/specification.en.md) | [完整模板](../../skills/saan-prd-writing/templates/specification.zh-CN.md) |
 
 - [Bulk archive input](../../skills/saan-prd-writing/examples/bulk-archive/input.zh-CN.md) → [worked specification](../../skills/saan-prd-writing/examples/bulk-archive/prd.zh-CN.md): a fictional compact example in Chinese, bundled with the skill.
 - [New room-booking request](../../tests/saan-prd-writing/fixtures/room-booking/request.md) → [independent output](../../tests/saan-prd-writing/results/2026-11-04/room-booking/prd.md): a full-specification evaluation kept in repository tests, not used as a default input.
@@ -129,6 +138,8 @@ saan-prd-writing/
   references/lint.md
   references/semantic-review.md
   references/source-handling.md
+  templates/brief.zh-CN.md
+  templates/brief.en.md
   templates/specification.zh-CN.md
   templates/specification.en.md
   templates/change.zh-CN.md
@@ -138,6 +149,10 @@ saan-prd-writing/
 ```
 
 ## Changes
+
+### v1.4.0
+
+Add a lightweight **Brief PRD** form (`templates/brief.zh-CN.md`, `templates/brief.en.md`) covering current state, purpose, business design and rules, edge cases and acceptance criteria, and optional open decisions. Support interactive form selection when the user does not specify a deliverable format.
 
 ### v1.3.0
 

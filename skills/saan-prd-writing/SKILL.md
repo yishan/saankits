@@ -1,9 +1,9 @@
 ---
 name: saan-prd-writing
-description: "Write, revise or review implementation-facing PRDs and requirements specifications from business requirements, research, existing documents, and prototypes. Use for full specifications or scoped feature changes that need concrete rules, fields, state effects, acceptance scenarios, and unresolved decisions. Triggers on: PRD, requirements spec, product requirements, functional spec, feature change, change spec, acceptance scenarios, field definitions, state transitions, revise a PRD, review a PRD, 需求评审, PRD 语义审查, 写需求, 需求文档, 产品需求文档, 需求规格说明书, 功能需求, 需求变更, 变更说明, 验收标准, 字段说明, 状态流转."
+description: "Write, revise or review implementation-facing PRDs and requirements specifications from business requirements, research, existing documents, and prototypes. Supports interactive selection among a brief PRD (current state, purpose, business design/rules, edge cases, acceptance), a scoped change specification, or a full requirements specification. Triggers on: PRD, brief PRD, concise PRD, requirements spec, product requirements, functional spec, feature change, change spec, acceptance scenarios, field definitions, state transitions, revise a PRD, review a PRD, 需求评审, PRD 语义审查, 写需求, 简版 PRD, 精简 PRD, 简要需求说明, 需求文档, 产品需求文档, 需求规格说明书, 功能需求, 需求变更, 变更说明, 验收标准, 字段说明, 状态流转."
 metadata:
   author: Yishan
-  version: "1.3.0"
+  version: "1.4.0"
 ---
 
 # Saan PRD Writing
@@ -18,10 +18,19 @@ Choose the smallest form that satisfies the request:
 
 | Request | Resource to read and adapt |
 |---|---|
-| Complete PRD, requirements specification, or project review document | [Full specification — 中文](templates/specification.zh-CN.md) or [English](templates/specification.en.md) |
+| Brief PRD for quick alignment, pre-review discussion, or a lightweight feature | [Brief PRD — 中文](templates/brief.zh-CN.md) or [English](templates/brief.en.md) |
 | Local feature change or one workflow within an existing project | [Change specification — 中文](templates/change.zh-CN.md) or [English](templates/change.en.md) |
+| Complete PRD, requirements specification, or project review document | [Full specification — 中文](templates/specification.zh-CN.md) or [English](templates/specification.en.md) |
 | Revision of an existing document | Preserve its structure and unrelated content; use the rules below to update affected sections, references, and acceptance scenarios |
 | Review only | Keep inputs unchanged. Identify the scope and available sources, then follow the lint and business review steps below. Report findings with evidence. |
+
+**Interactive form selection:** When the user asks to draft a new PRD without specifying a form (and has not asked to skip questions and deliver directly), briefly recommend the best-fitting form based on the supplied materials and let the user choose interactively (use a multiple-choice prompt when supported by the host, otherwise a short numbered list):
+
+1. **Brief PRD / 简版 PRD** — current state, purpose, business design & rules, edge cases & acceptance criteria, plus optional open decisions.
+2. **Change specification / 局部变更说明** — scoped change with interface design, business fields table, functional constraints, and baseline impacts.
+3. **Full specification / 完整需求规格说明书** — six-chapter formal specification with system overview, nonfunctional requirements, and design constraints.
+
+If the user already named a form, or explicitly asked for an immediate draft without pausing, proceed with the requested or smallest fitting form and state which form was used.
 
 Before drafting or revising, read [Business semantic review](references/semantic-review.md). Identify the authoritative source and boundary examples for each consequential operation. Use these to write the rule and derive acceptance independently from the evidence. For a change, trace both the changed condition and its consumers. Keep this working analysis out of the PRD unless it helps reviewers decide.
 
@@ -52,6 +61,8 @@ A full specification has document control and revision history, then six chapter
 Add acceptance scenarios, open decisions, and review records where useful or where the user's format requires them. New drafts remain drafts. Do not inherit a template's release status, approval, author, dates, signatures, or commitments.
 
 For a local change, state the problem, change boundary, affected roles and surfaces, then use the functional structure below. Reference project baselines where known. Avoid six mostly empty chapters unless the user explicitly requests the full form.
+
+For a **Brief PRD**, keep only five concise sections: current state, purpose (with measurable metrics or `Q-NN`), business design & rules (keeping state lifecycles explicit when stateful), edge cases & acceptance criteria, and optional open decisions. Omit separate interface tables, five-column business field tables, nonfunctional matrices, and design-constraint chapters unless a specific field limit or constraint directly governs a rule. All core rigor rules below (explicit states, non-happy-path coverage, measurable goals, traceable `FR`/`AC`/`Q` IDs, and no invented defaults) still apply.
 
 ## Use one authoritative functional structure
 

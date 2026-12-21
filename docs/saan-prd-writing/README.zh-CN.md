@@ -2,11 +2,11 @@
 
 [English](README.md) | **简体中文**
 
-把需求简报、调研记录、既有规格和原型整理成可供产品、设计、研发和测试评审的 PRD。既能写完整需求规格说明书，也能只写已有项目中的一个变更。
+把需求简报、调研记录、既有规格和原型整理成可供产品、设计、研发和测试评审的 PRD。支持简版 PRD、局部变更说明和完整需求规格说明书三种形态，未指定形态时允许用户互动式选择。
 
 `SKILL.md` 使用英文作为统一指令入口。[介绍页](https://kits.yishan.app/prd-writing/)预置中英文，首次按浏览器语言显示；右上角分别通过语言、外观图标打开下拉菜单，选择中英文或跟随系统、浅色、深色。主题首次跟随系统，手动选择会保存在当前浏览器。实际交互和交付物优先使用用户指定的语言，否则沿用请求语言。
 
-技能版本：**1.3.0**。
+技能版本：**1.4.0**。
 
 ## 安装
 
@@ -19,6 +19,13 @@ npx skills add yishan/saankits --skill saan-prd-writing
 默认安装到当前项目。也可以把完整的 `skills/saan-prd-writing/` 复制到目标 Agent 的技能目录。模板、参考说明和示例都在包内，无需安装其他 Saan 技能。
 
 ## 怎样使用
+
+简版 PRD：
+
+```text
+用 saan-prd-writing，为采购申请批量归档写一份简版 PRD。
+只保留现状、目的（含可测指标）、业务设计说明与规则、边界情况与验收标准，未决事项按需列出。
+```
 
 完整规格：
 
@@ -50,12 +57,13 @@ npx skills add yishan/saankits --skill saan-prd-writing
 
 | 层级 | 组织方式 |
 |---|---|
+| 简版 PRD | 现状 → 目的（含可测指标） → 业务设计说明与规则 → 边界情况与验收标准 → 待确认事项（按需） |
 | 完整文档 | 文档控制与修订历史 → 引言 → 项目概况 → 系统概述 → 功能需求 → 非功能需求 → 总体设计约束 |
 | 功能详情 | 模块职责与流程 → 业务描述 → 界面设计 → 业务字段 → 功能约束；需要时补充其他信息 |
 | 具体规则 | 条件／触发 → 校验与处理 → 数据／状态结果 → 反馈或异常 |
 | 交付检查 | 从确定规则派生验收场景；冲突和缺口进入待确认事项 |
 
-小变更使用简版，不强制展开六章。字段表保留「字段名称、数据类型、长度／格式、必填、备注」五个基础列。业务字段不自动推导为物理数据库设计。
+起草新需求而未指定形态时，技能会结合材料规模给出建议，并允许用户在**简版 PRD**、**局部变更说明**和**完整需求规格说明书**之间互动式选择。简版 PRD 省略独立的界面表、五列字段表、非功能矩阵与设计约束章，仍保留显式状态流转、非顺畅边界覆盖、可测目标和可追溯验收标准。小变更使用变更模板，不强制展开六章。字段表保留「字段名称、数据类型、长度／格式、必填、备注」五个基础列。业务字段不自动推导为物理数据库设计。
 
 图用于说明系统边界、业务流转或交互时序。图、原型、字段表与规则中的角色、字段和状态需要一致。未提供视觉稿时，可以交付结构与交互说明，其状态仍是设计输入。
 
@@ -63,8 +71,9 @@ npx skills add yishan/saankits --skill saan-prd-writing
 
 | 资源 | 中文 | English |
 |---|---|---|
-| 完整需求规格说明书 | [完整模板](../../skills/saan-prd-writing/templates/specification.zh-CN.md) | [Full specification](../../skills/saan-prd-writing/templates/specification.en.md) |
+| 简版 PRD | [简版模板](../../skills/saan-prd-writing/templates/brief.zh-CN.md) | [Brief PRD](../../skills/saan-prd-writing/templates/brief.en.md) |
 | 局部变更说明 | [变更模板](../../skills/saan-prd-writing/templates/change.zh-CN.md) | [Change specification](../../skills/saan-prd-writing/templates/change.en.md) |
+| 完整需求规格说明书 | [完整模板](../../skills/saan-prd-writing/templates/specification.zh-CN.md) | [Full specification](../../skills/saan-prd-writing/templates/specification.en.md) |
 
 - [采购申请批量归档：输入](../../skills/saan-prd-writing/examples/bulk-archive/input.zh-CN.md) → [写作示例](../../skills/saan-prd-writing/examples/bulk-archive/prd.zh-CN.md)。这是包内的虚构局部变更示范。
 - [会议室预约与改期：新需求输入](../../tests/saan-prd-writing/fixtures/room-booking/request.md) → [独立试写产物](../../tests/saan-prd-writing/results/2026-11-04/room-booking/prd.md)。完整规格验证案例保留在仓库测试目录，不作为技能默认输入。
@@ -135,6 +144,8 @@ saan-prd-writing/
   references/lint.md
   references/semantic-review.md
   references/source-handling.md
+  templates/brief.zh-CN.md
+  templates/brief.en.md
   templates/specification.zh-CN.md
   templates/specification.en.md
   templates/change.zh-CN.md
@@ -144,6 +155,10 @@ saan-prd-writing/
 ```
 
 ## 更新记录
+
+### v1.4.0
+
+新增**简版 PRD** 模板（`templates/brief.zh-CN.md`、`templates/brief.en.md`），覆盖现状、目的、业务设计说明与规则、边界情况与验收标准及按需待确认事项；未指定文档形态时支持用户互动式选择简版、局部变更说明或完整规格。
 
 ### v1.3.0
 

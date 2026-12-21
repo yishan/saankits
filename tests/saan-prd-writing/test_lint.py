@@ -144,6 +144,55 @@ FR-99
         self.assertIn("SEM-5", codes(SAMPLE + "\n导出上限 TBD。\n"))
         self.assertNotIn("SEM-5", codes(SAMPLE + "\n导出上限 TBD（负责人：行政主管，评审会前确认）。\n"))
 
+    def test_brief_prd_format_passes_lint(self):
+        for name in ("brief.zh-CN.md", "brief.en.md"):
+            self.assertTrue((SKILL / "templates" / name).is_file(), name)
+        brief_doc = """# 采购申请批量归档｜简版 PRD
+
+状态：草稿。版本：0.1。日期：2026-12-21。
+
+## 1. 现状
+
+采购专员当前只能在采购申请列表中逐条归档已完成申请。
+
+## 2. 目的
+
+支持一次批量归档已完成申请，单次操作耗时由 5 分钟降至 30 秒内。
+
+## 3. 业务设计说明与规则
+
+状态流转：已完成 → 已归档（终态）；校验失败或取消保持原状。
+
+| 编号 | 触发／条件 | 业务规则与数据／状态结果 | 反馈／异常 |
+|---|---|---|---|
+| FR-01 | 未选中记录 | 禁用批量归档按钮 | 无操作 |
+| FR-02 | 选中本人且状态为已完成的记录并确认 | 状态更新为已归档并记录操作人 | 提示已归档条数 |
+| FR-03 | 包含非本人或非已完成记录 | 拒绝整批操作，所有记录保持原状 | 提示无权限或状态不符 |
+
+## 4. 边界情况与验收标准
+
+### 边界情况
+
+空状态、未选中记录时禁用入口；无权限或状态不符时整批拒绝并保持原状；处理失败是否回滚见 Q-01。
+
+### 验收标准
+
+| 编号 | 关联规则 | 前置条件与操作 | 可观察结果 |
+|---|---|---|---|
+| AC-01 | FR-01 | 列表未选中记录 | 批量归档按钮禁用 |
+| AC-02 | FR-02 | 选中 2 条本人已完成记录并确认 | 2 条记录变为已归档 |
+| AC-03 | FR-03 | 选中含他人记录并提交 | 整批拒绝，原记录保持不变 |
+
+## 5. 待确认事项（按需）
+
+| 编号 | 问题／冲突与来源 | 影响规则 | 需要的决策／依据 | 负责人／状态 |
+|---|---|---|---|---|
+| Q-01 | 处理中途系统失败时是否整批回滚 | FR-02 | 确认事务回滚策略 | 研发负责人；待确认 |
+"""
+        report = prd.lint(brief_doc, filename="bulk-archive-brief.zh-CN.md")
+        self.assertEqual(report["exit_code"], 0, report["issues"])
+        self.assertEqual(report["issues"], [])
+
 
 class Standalone(unittest.TestCase):
     def test_cli_and_exit_codes(self):

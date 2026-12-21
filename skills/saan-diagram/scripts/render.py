@@ -884,7 +884,7 @@ class Diagram:
                 attrs += f' marker-end="url(#{s}-m-{mk})"'
             if e["kind"] == "bidir":
                 attrs += f' marker-start="url(#{s}-m-{mk})"'
-            A(f'<path d="{self._path_d(pts)}" {attrs}/>')
+            A(f'<path d="{_round_path(pts)}" {attrs}/>')
             if e.get("label"):
                 at = e.get("label_at", "end" if e.get("bus") else "longest")
                 x, y, w, h, _ = self.label_box(e["label"], pts, at)
@@ -909,20 +909,6 @@ class Diagram:
             return t["meta"], 1.2, "5,4", "meta"
         solid = e.get("line", self.spec.get("connector_style")) == "solid"
         return t["muted"], 1.2, "" if solid else "2,3", "data"
-
-    def _path_d(self, pts):
-        d = f"M{pts[0][0]:.1f},{pts[0][1]:.1f}"
-        for i in range(1, len(pts) - 1):
-            (x0, y0), (x1, y1), (x2, y2) = pts[i - 1], pts[i], pts[i + 1]
-            l1, l2 = math.hypot(x1 - x0, y1 - y0), math.hypot(x2 - x1, y2 - y1)
-            r = min(CORNER, l1 / 2, l2 / 2)
-            if r < 0.5:
-                d += f" L{x1:.1f},{y1:.1f}"
-                continue
-            ax, ay = x1 - (x1 - x0) / l1 * r, y1 - (y1 - y0) / l1 * r
-            bx, by = x1 + (x2 - x1) / l2 * r, y1 + (y2 - y1) / l2 * r
-            d += f" L{ax:.1f},{ay:.1f} Q{x1:.1f},{y1:.1f} {bx:.1f},{by:.1f}"
-        return d + f" L{pts[-1][0]:.1f},{pts[-1][1]:.1f}"
 
     def node_style(self, n):
         t = self.t
@@ -1883,6 +1869,43 @@ def _legend_row(S, t, items, x0, y, W):
     return line
 
 
+class _SceneDiagram:
+    """Common plumbing: theme, scene, findings, outputs."""
+    vertical = False
+    default_title = "图示"
+    desc_uses_default_title = True
+
+    def __init__(self, spec, theme=None, brand=None, titlebar=None, orient=None):
+        self.spec = spec
+        self.core_limit = _core_limit(spec)
+        self.t = _theme_from(spec, theme, brand, titlebar)
+        self.S = Scene()
+        self.findings = []
+        self.notes = []
+        self.layout()
+
+    def _f(self, code, msg):
+        self.findings.append((code, f"[{code}] {msg}"))
+
+    def _notes(self, y, width):
+        lines = [line for note in self.notes for line in _wrap_w(note, width - 2 * BODY_PAD - 64)]
+        for k, line in enumerate(lines):
+            self.S.text(BODY_PAD + 56, y + k * 22, max(240, text_w(line) + 16), 20, line, FS, 400, self.t["muted"], "left")
+        return y + 22 * len(lines)
+
+    def svg(self, slug="biz"):
+        sp = self.spec
+        title = sp.get("title", tr(self.t, self.default_title))
+        desc_fallback = title if self.desc_uses_default_title else sp.get("title", "")
+        return scene_svg(self.S, self.W, self.H, self.t, title, sp.get("desc", desc_fallback), slug), self.W, self.H
+
+    def wb(self, route_mode="fixed"):
+        return scene_wb(self.S, self.t)
+
+    def lint(self):
+        return list(self.findings)
+
+
 # ================================================================ 分层架构图 (layout: layers)
 RAIL_W = 32          # cross-cutting rail (安全保障 / 法规) width
 LAYER_HEAD = 28      # integrated top-left layer title header inside each unified layer band
@@ -1898,25 +1921,12 @@ MAX_BLOCK_ITEMS = 12
 MORE = ("……", "...", "…", "⋯⋯")
 
 
-class LayersDiagram:
+class LayersDiagram(_SceneDiagram):
     """Layer stack + side integration columns + cross-cutting rails (集团平台总体架构)."""
-    vertical = False
-
-    def __init__(self, spec, theme=None, brand=None, titlebar=None, orient=None):
-        self.spec = spec
-        self.core_limit = _core_limit(spec)
-        self.t = _theme_from(spec, theme, brand, titlebar)
-        self.S = Scene()
-        self.findings = []
-        self.rects = {}       # id -> (x, y, w, h)  for links
-        self.cores = []
-        self.used = set()
-        self.layout()
+    default_title = "总体架构"
+    desc_uses_default_title = False
 
     # ---------------------------------------------------------------- helpers
-    def _f(self, code, msg):
-        self.findings.append((code, f"[{code}] {msg}"))
-
     @staticmethod
     def _items(raw):
         out = []
@@ -1982,6 +1992,9 @@ class LayersDiagram:
 
     # ---------------------------------------------------------------- layout
     def layout(self):
+        self.rects = {}       # id -> (x, y, w, h)  for links
+        self.cores = []
+        self.used = set()
         sp, t, S = self.spec, self.t, self.S
         layers = sp.get("layers") or []
         if not layers:
@@ -2280,17 +2293,6 @@ class LayersDiagram:
             S.text((x1 + x2) / 2 - 10, ty, 20, h, "\n".join(lab), FS, 400, t["soft"], "center", wb_skip=True)
 
     # ---------------------------------------------------------------- outputs
-    def svg(self, slug="biz"):
-        sp = self.spec
-        return scene_svg(self.S, self.W, self.H, self.t, sp.get("title", tr(self.t, '总体架构')), sp.get("desc", sp.get("title", "")),
-                         slug), self.W, self.H
-
-    def wb(self, route_mode="fixed"):
-        return scene_wb(self.S, self.t)
-
-    def lint(self):
-        return list(self.findings)
-
     def stats(self):
         n = sum(1 for i in self.S.items if i["t"] == "rect" and i["text"])
         return f"{n} 元素"
@@ -2305,20 +2307,10 @@ MAX_ENTITIES = 8
 MAX_FIELDS = 8
 
 
-class ERDiagram:
+class ERDiagram(_SceneDiagram):
     """Conceptual / logical data model: entities with key fields, relations carry cardinality at both ends."""
-    vertical = False
-
-    def __init__(self, spec, theme=None, brand=None, titlebar=None, orient=None):
-        self.spec = spec
-        self.core_limit = _core_limit(spec)
-        self.t = _theme_from(spec, theme, brand, titlebar)
-        self.S = Scene()
-        self.findings = []
-        self.layout()
-
-    def _f(self, code, msg):
-        self.findings.append((code, f"[{code}] {msg}"))
+    default_title = "数据模型"
+    desc_uses_default_title = False
 
     def layout(self):
         sp, t, S = self.spec, self.t, self.S
@@ -2496,17 +2488,6 @@ class ERDiagram:
                 if any(_hit((pts[k], pts[k + 1]), bx) for k in range(len(pts) - 1)):
                     self._f("G2", f"关系 {a.label}—{b.label} 穿过了实体 '{bx.label}'：调整 col/row")
 
-    def svg(self, slug="biz"):
-        sp = self.spec
-        return scene_svg(self.S, self.W, self.H, self.t, sp.get("title", tr(self.t, '数据模型')), sp.get("desc", sp.get("title", "")),
-                         slug), self.W, self.H
-
-    def wb(self, route_mode="fixed"):
-        return scene_wb(self.S, self.t)
-
-    def lint(self):
-        return list(self.findings)
-
     def stats(self):
         return f"{len(self.box)} 实体"
 
@@ -2521,20 +2502,10 @@ MAX_ORG_DEPTH, MAX_ORG_NODES = 4, 24
 GRANT_KINDS = {"read": "只读", "write": "读写", "delegate": "委托"}
 
 
-class OrgDiagram:
+class OrgDiagram(_SceneDiagram):
     """Org tree with data-isolation scopes (nested = outer sees inner) and cross-scope grants."""
-    vertical = False
-
-    def __init__(self, spec, theme=None, brand=None, titlebar=None, orient=None):
-        self.spec = spec
-        self.core_limit = _core_limit(spec)
-        self.t = _theme_from(spec, theme, brand, titlebar)
-        self.S = Scene()
-        self.findings = []
-        self.layout()
-
-    def _f(self, code, msg):
-        self.findings.append((code, f"[{code}] {msg}"))
+    default_title = "组织架构"
+    desc_uses_default_title = False
 
     def _desc(self, nid):
         out, stack = set(), [nid]
@@ -2860,17 +2831,6 @@ class OrgDiagram:
         return line
 
     # ---------------------------------------------------------------- outputs
-    def svg(self, slug="biz"):
-        sp = self.spec
-        return scene_svg(self.S, self.W, self.H, self.t, sp.get("title", tr(self.t, '组织架构')), sp.get("desc", sp.get("title", "")),
-                         slug), self.W, self.H
-
-    def wb(self, route_mode="fixed"):
-        return scene_wb(self.S, self.t)
-
-    def lint(self):
-        return list(self.findings)
-
     def stats(self):
         return f"{len(self.n)} 组织 · {len(self.scopes)} 数据域"
 
@@ -2904,41 +2864,6 @@ def _legend_sw(S, t, items, y, W):
         S.text(x, yy, text_w(label) + 8, 20, label, FS, 400, t["ink"], "left")
         x += text_w(label) + 24
     return line
-
-
-class _SceneDiagram:
-    """Common plumbing: theme, scene, findings, outputs."""
-    vertical = False
-    default_title = "图示"
-
-    def __init__(self, spec, theme=None, brand=None, titlebar=None, orient=None):
-        self.spec = spec
-        self.core_limit = _core_limit(spec)
-        self.t = _theme_from(spec, theme, brand, titlebar)
-        self.S = Scene()
-        self.findings = []
-        self.notes = []
-        self.layout()
-
-    def _f(self, code, msg):
-        self.findings.append((code, f"[{code}] {msg}"))
-
-    def _notes(self, y, width):
-        lines = [line for note in self.notes for line in _wrap_w(note, width - 2 * BODY_PAD - 64)]
-        for k, line in enumerate(lines):
-            self.S.text(BODY_PAD + 56, y + k * 22, max(240, text_w(line) + 16), 20, line, FS, 400, self.t["muted"], "left")
-        return y + 22 * len(lines)
-
-    def svg(self, slug="biz"):
-        sp = self.spec
-        title = sp.get("title", tr(self.t, self.default_title))
-        return scene_svg(self.S, self.W, self.H, self.t, title, sp.get("desc", title), slug), self.W, self.H
-
-    def wb(self, route_mode="fixed"):
-        return scene_wb(self.S, self.t)
-
-    def lint(self):
-        return list(self.findings)
 
 
 # ================================================================ 鱼骨图 (layout: fishbone)

@@ -1,1 +1,28 @@
-{ "cleanUrls": true, "trailingSlash": true }
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": true,
+  "trailingSlash": true,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'sha256-oo/W5F5DTsegcVmtDDt7vgm8Pu6Zk5v0xZlErZDErr0=' 'sha256-hqcPRG+y1Yoffnf6XsT0EBom8philfBFe/7S6TOYnU0=' 'sha256-uBF9KZlJlTJGIbYxATFMrphyDAiN1SqcTTxm8WHwU5o=' 'sha256-xf+8PqaUlzKImMsv6B+6dSZQLGk1hMWC1k6BlAFQBjg=' 'sha256-vu7qhPSoogd68VbDRlNU+841kPhATB14j+TgcxJ498I=' 'sha256-EkIqnm5hKPVAhbzYJDCkNx2RkRUwiJ0HnJxhZZfeIls=' https://va.vercel-scripts.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com data:; connect-src 'self' https://vitals.vercel-insights.com; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        }
+      ]
+    }
+  ]
+}

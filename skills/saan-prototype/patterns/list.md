@@ -16,5 +16,5 @@ return '<section class="p-card"><h2 class="p-h">我的预约</h2>' +
 
 - Show an action only when the rule allows it, and still check the rule inside the action: the source usually says the server re-checks.
 - Exception: when a scenario exists to show a rejection (for example "已被借出" in the bundled example), keep the action visible in that state so the reviewer can trigger the rejection. Say so in `trace.md`.
-- Sorting and paging belong to the source. If it does not say, keep the source order and mark the order as open or proposed.
+- Always define the empty list state (`.p-empty`), permission/role filtering or disabled reasons, and load/action failure feedback (`SEM-1`); escape all dynamic cell values with `c.esc(...)` (`SEC-3`) and never use `javascript:` links or inline `on*=` attributes (`SEC-4`).
 - For worst-case content ([worst-case content](../references/worst-case-content.md)): wrap tables in `.p-table-wrap` (add `.p-scroll` when lists reach 20–40 rows), show `.p-table-foot` for row/total counts, and render missing optional sub-fields as `"—"` instead of `"null"` when a column displays empty values.

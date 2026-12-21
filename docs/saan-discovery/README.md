@@ -94,6 +94,14 @@ Independently written with method-level inspiration from these sources; none is 
 
 ## Changes
 
+### v0.4.0
+
+Add shared filename slug (`SEC-2`) and product semantic review rules covering non-happy-path coverage (`SEM-1`), quantified metrics (`SEM-2`), AI/deterministic boundaries (`SEM-4`), and open-question attribution (`SEM-5`).
+
+### v0.3.1
+
+Link findings and inferences to their sources. Keep question IDs, affected decisions and current status in the gap table. [Handoff contract](../handoff-contract.md)
+
 ### v0.3.0
 
 Separate research choices from factual prompts. Check firsthand knowledge before asking about an event. When participants change, adapt conditional probes while retaining unresolved questions and IDs. [Research and multi-turn evaluation (Chinese)](../e2e/problem-to-interview.zh-CN.md)

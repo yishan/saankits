@@ -6,7 +6,7 @@ Turn briefs, research notes, existing specifications, and prototypes into PRDs f
 
 `SKILL.md` is the canonical English instruction entry point. The [introduction](https://kits.yishan.app/prd-writing/) includes English and Chinese and initially follows the browser language. Top-right controls switch language and choose system, light, or dark appearance. Manual choices are remembered in the current browser. Actual interaction and deliverables follow the requested language, falling back to the request language.
 
-Skill version: **1.0.1**.
+Skill version: **1.3.0**.
 
 ## Installation
 
@@ -84,6 +84,32 @@ The approved synthesis combines the organization of a requirements-specification
 
 The original template's sixth chapter appeared only in its contents. This skill supplies writing prompts for design constraints without claiming to recover missing project rules. Private files, URLs, and detailed business extracts are excluded from the package. Bundled examples use fictional data.
 
+## Check a Markdown PRD
+
+From the installed skill directory, run the read-only Python 3.9+ checker. It uses only the standard library.
+
+```bash
+python3 scripts/check_prd.py examples/bulk-archive/prd.zh-CN.md
+python3 scripts/check_prd.py /project/prd.md --upstream /project/brief.md --confirmed /project/approved.json --json
+python3 scripts/check_prd.py --selftest
+```
+
+Use same-scope upstream registers and a JSON object with approved strings in `confirmed_text` when available. Omitted inputs skip those comparisons. Check all levels. Exit 1 means structural errors require correction, 2 means business findings require review with no structural errors, 0 can include advice and 3 signals invalid input. Confirm indirect coverage before adding scenarios. Compare business meaning and data effects manually.
+
+See the [rules and limits](../../skills/saan-prd-writing/references/lint.md) and [case review](../../tests/saan-prd-writing/results/2026-12-21/lint-review.zh-CN.md).
+
+## Business semantic review
+
+Before drafting, derive a successful case and a nearby boundary case from the source. Use the evidence separately for the rule and the acceptance outcome. On revision, trace existing rules and tests affected by the change. For a read-only review, try this request.
+
+> Review the PRD against the brief and decision notes. Give must-fix items, business findings and advice with locations, counterexamples and proposed actions. Preserve Q IDs and leave the files unchanged.
+
+Before delivery the agent compares quantities and scope, roles and data access, state and permitted actions, failure effects and unresolved decisions against acceptance. Check approved copy at each event and control. Review even when lint is clean or Python is unavailable. A lint-only request returns the static result alone.
+
+Append `--review-index` to the checker command for JSON definition and reference lines. Also read unnumbered prose. Merge evidence for each cause and explain dismissed signals or severity changes. Script exit codes retain their original meaning. After a correction, rerun lint and replay both the counterexample and a valid neighbor.
+
+See the [review procedure](../../skills/saan-prd-writing/references/semantic-review.md) and [case results in Chinese](../../tests/saan-prd-writing/results/2026-12-21/semantic-review.zh-CN.md).
+
 ## Dependencies and limits
 
 - Core writing is text-only, with no external service or executable runtime dependency.
@@ -99,6 +125,9 @@ The original template's sixth chapter appeared only in its contents. This skill 
 saan-prd-writing/
   SKILL.md
   agents/openai.yaml
+  scripts/check_prd.py
+  references/lint.md
+  references/semantic-review.md
   references/source-handling.md
   templates/specification.zh-CN.md
   templates/specification.en.md
@@ -109,6 +138,22 @@ saan-prd-writing/
 ```
 
 ## Changes
+
+### v1.3.0
+
+Add `SEC-2` slug validation and product semantic lint rules (`SEM-1` exception/empty-state coverage, `SEM-2` quantified acceptance metrics, `SEM-4` AI/deterministic boundaries, `SEM-5` open-question attribution) to `check_prd.py`, templates, and semantic review.
+
+### v1.2.0
+
+Add five source-based semantic checks and contextual copy review to drafting, revision and read-only review. Markdown lint can emit an optional ID index.
+
+### v1.1.0
+
+Add standalone Markdown lint with errors, business findings, advice and optional comparisons against inherited questions and approved wording.
+
+### v1.0.3
+
+Both specification formats retain source and question IDs, link acceptance scenarios to rules and keep decisions in the original rows. Targeted revisions identify downstream changes. [Handoff contract](../handoff-contract.md)
 
 ### v1.0.2
 

@@ -127,6 +127,14 @@ class CheckerTests(unittest.TestCase):
     def test_svg_width_is_read(self):
         self.assertEqual(checker.svg_width('<svg viewBox="4 4 1800.5 200">'), 1800.5)
 
+    def test_security_rules_sec1_sec2_sec4(self):
+        bad_color = checker.GOOD + '  classDef core fill:#E2EBFF;url(x),stroke:#2B5FD8,color:#1F2329\n'
+        self.assertTrue(any("[SEC-1]" in e for e in checker.review([bad_color], checker.CTL)[0]))
+        bad_click = checker.GOOD + '  click apply "javascript:alert(1)"\n'
+        self.assertTrue(any("[SEC-4]" in e for e in checker.review([bad_click], checker.CTL)[0]))
+        self.assertIsNotNone(checker.validate_file_slug("../Bad File.mmd"))
+        self.assertIsNone(checker.validate_file_slug("flow-approval.mmd"))
+
 
 if __name__ == "__main__":
     unittest.main()

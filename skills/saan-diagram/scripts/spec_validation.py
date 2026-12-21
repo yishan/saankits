@@ -11,7 +11,22 @@ except ImportError:  # only YAML specs need PyYAML; .json specs use the standard
     yaml = None
 
 
-HEX_COLOR_RE = re.compile(r"#[0-9a-fA-F]{6}")
+HEX_COLOR_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
+FORBIDDEN_STYLE_RE = re.compile(r"""["'<>]|;|url\s*\(""", re.I)
+SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+
+PALETTE_COLORS = {
+    "paper": "#FFFFFF", "rule": "#DCE2EB", "ink": "#1E2430", "muted": "#526074", "soft": "#4A5568",
+    "node": "#E5EAF1", "hub": "#CFD7E3", "node_text": "#1E2430", "frame": "#BAC4D3",
+    "header": "#1E2430", "meta": "#5E62D6", "ai_fill": "#FEF3E2", "ai_stroke": "#EBB873",
+    "gray": "#3370FF", "blue": "#1456F0",
+}
+THEME_COLOR_KEYS = frozenset({
+    "accent", "accent_tint", "accent_zone", "sys_int", "sys_int_text", "sys_int_stroke",
+    "sys_ext", "sys_ext_text", "sys_ext_stroke", "zone", "zone_core", "zone_warm",
+    "neutral", "core", "warm",
+})
+PALETTE_KEYS = frozenset(set(PALETTE_COLORS) | THEME_COLOR_KEYS | {"none"})
 
 
 def is_hex_color(value):
@@ -19,11 +34,55 @@ def is_hex_color(value):
 
 
 class SpecError(ValueError):
-    pass
+    def __init__(self, message, code=None):
+        super().__init__(message)
+        self.code = code
 
 
-def fail(path, message):
-    raise SpecError(f"{path}: {message}")
+def fail(path, message, code=None):
+    prefix = f"[{code}] " if code else ""
+    raise SpecError(f"{prefix}{path}: {message}", code=code)
+
+
+def validate_color(value, path="color", allow_none_keyword=True, allow_theme_keys=True):
+    if not isinstance(value, str) or not value or FORBIDDEN_STYLE_RE.search(value):
+        fail(path, "颜色与样式只允许 #rgb/#rrggbb 或预定义色板 key，禁止引号、尖括号、分号与 url()", code="SEC-1")
+    if HEX_COLOR_RE.fullmatch(value):
+        return value
+    allowed = set(PALETTE_COLORS)
+    if allow_theme_keys:
+        allowed |= THEME_COLOR_KEYS
+    if allow_none_keyword:
+        allowed.add("none")
+    if value not in allowed:
+        fail(path, "颜色与样式只允许 #rgb/#rrggbb 或预定义色板 key，禁止引号、尖括号、分号与 url()", code="SEC-1")
+    return value
+
+
+def validate_slug(value, path="slug"):
+    if not isinstance(value, str) or not SLUG_RE.fullmatch(value):
+        fail(path, f"'{value}' 必须匹配 ^[a-z0-9][a-z0-9-]*$，禁止 ..、斜杠、空格及 HTML 特殊字符", code="SEC-2")
+    return value
+
+
+def validate_file_slug(file_path, path="spec",
+                       suffixes=(".wb.json", ".result.json", ".yaml", ".yml", ".json", ".html", ".svg", ".png")):
+    raw = str(file_path)
+    p = Path(raw)
+    if ".." in p.parts:
+        fail(path, f"路径 '{raw}' 禁止包含 '..'", code="SEC-2")
+    name = p.name
+    if not name or re.search(r"""[\s<>"'&;/\\]""", name):
+        fail(path, f"文件名 '{name}' 禁止包含斜杠、空格及 HTML 特殊字符", code="SEC-2")
+    stem = name
+    lower = name.lower()
+    for suf in suffixes:
+        if lower.endswith(suf):
+            stem = name[:-len(suf)]
+            break
+    else:
+        stem = p.stem
+    return validate_slug(stem, path)
 
 
 def mapping(value, path):
@@ -82,6 +141,7 @@ def date_value(value, path):
 
 def load_spec(path):
     """Read a .json spec with the standard library, anything else as YAML (needs PyYAML)."""
+    validate_file_slug(path, "spec")
     try:
         raw = Path(path).read_text(encoding="utf-8")
     except (OSError, UnicodeError) as ex:
@@ -121,15 +181,21 @@ def validate_spec(spec):
         "titlebar": ("plain", "outline", "gray", "brand", "dark"),
         "column_semantics": ("roles", "stages", "layout"),
         "profile": ("dfd", "audit", "opportunity"),
+        "system_style": ("split", "unified"),
+        "connector_style": ("solid", "dotted", "dashed"),
     }.items():
         if key in spec and spec[key] not in choices:
             fail(key, "可选值：" + " / ".join(choices))
-    if "brand" in spec and not is_hex_color(spec["brand"]):
-        fail("brand", "需要 #RRGGBB 色值")
+    if "brand" in spec:
+        validate_color(spec["brand"], "brand", allow_none_keyword=False, allow_theme_keys=False)
+    if "system_color" in spec and spec["system_color"] is not None:
+        validate_color(spec["system_color"], "system_color", allow_none_keyword=False)
     for i, ov in enumerate(records(spec, "overlays")):
         fill = ov.get("fill")
-        if fill is not None and fill != "" and not is_hex_color(fill):
-            fail(f"overlays[{i}].fill", "需要 #RRGGBB 色值")
+        if fill is not None and fill != "":
+            validate_color(fill, f"overlays[{i}].fill", allow_none_keyword=False)
+        if "title_align" in ov and ov["title_align"] not in ("left", "center", "right"):
+            fail(f"overlays[{i}].title_align", "可选值：left / center / right")
 
     # Shared scalar fields, including nested nodes, blocks and path steps.
     def walk(value, path="spec"):
@@ -139,6 +205,14 @@ def validate_spec(spec):
         elif isinstance(value, dict):
             for key, item in value.items():
                 loc = f"{path}.{key}"
+                if key in ("fill", "stroke", "color"):
+                    if item is not None and not (key == "fill" and item == "" and path.startswith("spec.overlays[")):
+                        validate_color(item, loc, allow_none_keyword=(key != "color"))
+                elif key == "style":
+                    fail(loc, "禁止直接传入内联 style，请使用语义 kind 或受控色板 key", code="SEC-1")
+                elif key == "dash" and item is not None:
+                    if not isinstance(item, str) or not re.fullmatch(r"\d+(?:\.\d+)?(?:,\d+(?:\.\d+)?)*", item):
+                        fail(loc, "dash 仅允许逗号分隔的数字序列", code="SEC-1")
                 if key in ("id", "label", "actor", "title", "sub") and item is not None:
                     if not isinstance(item, str):
                         fail(loc, "需要字符串")

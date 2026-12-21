@@ -197,6 +197,14 @@ python3 scripts/render_smoke.py --png      # Also export PNGs with the local Chr
 
 GitHub Actions runs a Python version matrix, behavioral regression tests, and browser export checks. The self-test's 54/54 count measures rule-trigger coverage, not complete branch coverage, visual correctness, or actual business permissions. Whiteboard publishing tests use mocked subprocesses and do not access user boards.
 
+### v1.8.0
+
+Add blocking security & input lint rules (`SEC-1` color/style allowlist, `SEC-2` filename/slug validation, `SEC-3` mandatory `html.escape(..., quote=True)` escaping) plus AI boundary (`SEM-4`) and open-question ledger (`SEM-5`) handoff guidance.
+
+### v1.7.1
+
+Map rules and pending questions to the editable graph in comments. Preserve confirmed wording and unrelated paths when a decision changes. [Handoff contract](../handoff-contract.md)
+
 ### Upgrading from v1.5.1
 
 - The skill description now ends with a `Triggers on:` list of English and Chinese request phrases, so agents pick the skill more reliably. Chinese keywords that were in parentheses moved into this list.

@@ -60,7 +60,7 @@ Add acceptance scenarios, open decisions, and review records as needed. Update p
 
 ### 2.2 Objectives
 
-[Business coverage, intended improvement, and how it will be assessed. Use metrics only with evidence; identify missing baseline, target, or measurement conditions.]
+[Business coverage, intended improvement, and how it will be assessed. Every core objective must attach at least one measurable metric (latency, accuracy, error rate, manual intervention rate, etc.; never leave unquantified claims such as "improve user experience" or "optimize efficiency", `SEM-2`); log missing baselines, targets, or measurement conditions under open questions `Q-NN`.]
 
 ## 3. System overview
 
@@ -118,7 +118,7 @@ Add source/default or persistence/display/export columns only if useful. Disting
 |---|---|---|---|---|
 | FR-001 | [Role, condition, action] | [Check/calculation] | [Persist, update, transition, or preserve] | [Feedback, navigation, failure result] |
 
-A numbered list may replace a wide table. Keep rules independently referenceable. Cover relevant permissions and data scope, persisted state vs. runtime condition/label mappings (referencing the centralized state transitions in 3.2 or 4.1), validation timing, priority, calculations, success, cancellation, errors (including whether failed or cancelled actions preserve the current state), empty/unavailable states, bulk semantics, concurrency, and data transfers. Unsupported states, rollback targets, or reverse transitions remain open questions.
+A numbered list may replace a wide table. Keep rules independently referenceable. Cover relevant permissions and data scope, persisted state vs. runtime condition/label mappings (referencing the centralized state transitions in 3.2 or 4.1), validation timing, priority, calculations, success, cancellation, empty states, load/async failures, unauthorized access, and exception rollback/state preservation (`SEM-1`: never Happy Path alone for lists, forms, or async calls), bulk semantics, concurrency, and data transfers. For AI or automated steps (`SEM-4`), specify which steps run deterministic hard rules, which steps delegate to the model, and who/what takes over on uncertainty or failure. Unsupported states, rollback targets, or reverse transitions remain open questions.
 
 Reference shared security requirements in chapter 5. Put technical or deployment limits in chapter 6. Keep one authoritative statement per rule.
 
@@ -154,9 +154,9 @@ Record confirmed external limits. Identify missing evidence or decisions without
 
 ## Appendix A. Acceptance scenarios
 
-| Rule IDs | Preconditions / data | Action | Observable result | Verification method |
-|---|---|---|---|---|
-| [FR/NFR] | [Confirmed conditions] | [Steps] | [Expected behavior] | [UI/data/log/performance check] |
+| ID | Rule IDs | Preconditions / data | Action | Observable result | Verification method |
+|---|---|---|---|---|---|
+| AC-01 | [FR/NFR] | [Confirmed conditions] | [Steps] | [Expected behavior] | [UI/data/log/performance check] |
 
 Derive scenarios from confirmed rules; do not introduce a business condition through a test. Unknown behavior belongs in open decisions.
 
@@ -164,7 +164,9 @@ Derive scenarios from confirmed rules; do not introduce a business condition thr
 
 | ID | Question / conflict | Affected sections / rules | Decision or evidence needed | Owner / status |
 |---|---|---|---|---|
-| Q-01 | [Specific issue and source] | [References] | [Decision needed] | [Actual owner, otherwise unassigned] |
+| Q-01 | [Specific issue and source] | [References] | [Decision needed and decision milestone] | [Responsible owner, required before formal review] / pending |
+
+Every `待确认`, `TBD`, or `暂定` mention in body text must reference an entry here or name its owner/decision gate before entering formal review (`SEM-5`).
 
 ## Review records — when applicable
 

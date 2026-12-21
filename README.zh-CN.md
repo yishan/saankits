@@ -81,7 +81,7 @@ Saan Discovery、Saan PRD Writing、Saan Inquiry 和 Saan X-Ray 是文本技能�
 
 目前没有计划中的技能。新的计划范围以表格记在这里，不要建立可被识别为技能的占位目录。
 
-各技能先独立可用；跨技能的重复流程经过验证后，再考虑加入统一工作流技能。
+各技能先独立可用；跨技能的重复流程经过验证后，再考虑加入统一工作流技能。如果在同一个项目目录内组合使用多个技能（手动串联或接入工作台），可参考 [跨技能交接协议（Handoff Contract v1）](docs/handoff-contract.zh-CN.md)（[English](docs/handoff-contract.md)）。
 
 ## 仓库结构
 

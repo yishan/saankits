@@ -81,7 +81,7 @@ For manual installation, copy the complete `skills/<skill-name>/` directory into
 
 No skills are planned at the moment. Record future scopes here as a table of planned entries, not as installable placeholders.
 
-A shared workflow skill can be added when a repeatable workflow across these skills has been validated. Each skill should first be useful on its own.
+A shared workflow skill can be added when a repeatable workflow across these skills has been validated. Each skill should first be useful on its own. For combining multiple skills inside one project directory (manually or via a host workbench), see the [Handoff Contract (v1)](docs/handoff-contract.md) ([简体中文](docs/handoff-contract.zh-CN.md)).
 
 ## Repository structure
 

@@ -17,10 +17,108 @@ import design  # noqa: E402
 import source_index  # noqa: E402
 
 REQUIRED = ("title", "source", "roles", "scenarios", "pages")
+SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+HEX_COLOR_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
+SIZE_TOKEN_RE = re.compile(r"^\d+(?:\.\d+)?(?:px|rem|em)$")
+FORBIDDEN_STYLE_RE = re.compile(r"""["'<>]|;|url\s*\(""", re.I)
+DANGEROUS_PROTO_RE = re.compile(
+    r"""(?:j\s*a\s*v\s*a\s*s\s*c\s*r\s*i\s*p\s*t|v\s*b\s*s\s*c\s*r\s*i\s*p\s*t)\s*(?::|&#0*58;|&#x0*3a;)"""
+    r"""|data\s*:\s*(?:text/html|application/(?:x-)?javascript)""",
+    re.I,
+)
+INLINE_EVENT_RE = re.compile(
+    r"""<[^>\n]*?\bon[a-z]{2,}\s*=|\.setAttribute\s*\(\s*["']on[a-z]+["']"""
+    r"""|\beval\s*\(|\bnew\s+Function\s*\(|\bset(?:Timeout|Interval)\s*\(\s*["'`]""",
+    re.I,
+)
+SCRIPT_SRC_RE = re.compile(r"""<script\b[^>\n]*?\bsrc\s*=\s*\\?["']([^"'\\]+)\\?["']""", re.I)
+DYNAMIC_SCRIPT_RE = re.compile(r"""\.createElement\s*\(\s*["']script["']\s*\)|\bimportScripts\s*\(|\bimport\s*\(""", re.I)
+_COMMENT_BLOCK = re.compile(r"/\*.*?\*/", re.S)
+_COMMENT_LINE = re.compile(r"(?:^|(?<=[\s;]))(?<!:)//.*$", re.M)
 
 
 class BuildError(Exception):
-    pass
+    def __init__(self, message, code=None):
+        super().__init__(message)
+        self.code = code
+
+
+def validate_slug(value, where="slug"):
+    if not isinstance(value, str) or not SLUG_RE.fullmatch(value):
+        raise BuildError(f"[SEC-2] {where} '{value}' 必须匹配 ^[a-z0-9][a-z0-9-]*$，禁止 ..、斜杠、空格及 HTML 特殊字符", code="SEC-2")
+    return value
+
+
+def validate_rel_slug_path(rel, where="manifest"):
+    if not isinstance(rel, str) or not rel.strip():
+        raise BuildError(f"[SEC-2] {where} 路径无效：{rel!r}", code="SEC-2")
+    if "\\" in rel or re.search(r"""[\s<>"'&;]""", rel):
+        raise BuildError(f"[SEC-2] {where} 路径禁止包含反斜杠、空格及 HTML 特殊字符：{rel}", code="SEC-2")
+    p = Path(rel)
+    if p.is_absolute() or ".." in p.parts or rel.strip() == ".":
+        raise BuildError(f"[SEC-2] {where} 路径禁止使用绝对路径或 '..'：{rel}", code="SEC-2")
+    parts = p.parts
+    if not parts:
+        raise BuildError(f"[SEC-2] {where} 路径无效：{rel}", code="SEC-2")
+    for seg in parts[:-1]:
+        validate_slug(seg, where)
+    validate_slug(Path(parts[-1]).stem, where)
+    return p
+
+
+def _strip_js_comments(src):
+    src = _COMMENT_BLOCK.sub(lambda m: "\n" * m.group(0).count("\n"), src)
+    return _COMMENT_LINE.sub("", src)
+
+
+def _iter_strings(obj):
+    if isinstance(obj, str):
+        yield obj
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            if isinstance(k, str):
+                yield k
+            yield from _iter_strings(v)
+    elif isinstance(obj, list):
+        for v in obj:
+            yield from _iter_strings(v)
+
+
+def sec4_problems(parts):
+    """Return [(where, message)] for SEC-4 dangerous protocols, inline events, or unwhitelisted scripts."""
+    out = []
+    m = parts["manifest"]
+    allowlist = m.get("script_allowlist", [])
+    if not isinstance(allowlist, list) or not all(isinstance(u, str) for u in allowlist):
+        out.append(("manifest.json", "script_allowlist 必须是字符串数组"))
+        allowlist = []
+    allowed = set(allowlist)
+    files = list(parts["pages"]) + [(m.get("rules") or "rules.js", parts["rules"])]
+    for rel, src in files:
+        cleaned = _strip_js_comments(src)
+        for n, line in enumerate(cleaned.splitlines(), 1):
+            where = f"{rel}:{n}"
+            if DANGEROUS_PROTO_RE.search(line):
+                out.append((where, "禁止使用 javascript: / vbscript: / data:text/html 等危险协议"))
+            if INLINE_EVENT_RE.search(line):
+                out.append((where, "禁止透传原始字符串的内联事件（on*=）或动态代码执行（eval / Function）"))
+            for sm in SCRIPT_SRC_RE.finditer(line):
+                if sm.group(1) not in allowed:
+                    out.append((where, f"外部脚本 '{sm.group(1)}' 未在 manifest.script_allowlist 白名单中声明"))
+            if DYNAMIC_SCRIPT_RE.search(line):
+                out.append((where, "禁止动态创建或加载未受白名单管控的外部脚本"))
+    for where, obj in (
+        ("manifest.json", {k: v for k, v in m.items() if k != "script_allowlist"}),
+        (m.get("scenarios") or "scenarios.json", parts["scenarios"]),
+        (m.get("worst_case") or "worst-case.json", parts.get("worst_case")),
+    ):
+        if obj is None:
+            continue
+        for s in _iter_strings(obj):
+            if DANGEROUS_PROTO_RE.search(s):
+                out.append((where, "配置或场景数据中禁止包含 javascript: / vbscript: / data:text/html 危险协议"))
+                break
+    return out
 
 
 def themes():
@@ -28,18 +126,14 @@ def themes():
 
 
 def _resolve_in_root(root, rel):
-    if not isinstance(rel, str) or not rel.strip():
-        raise BuildError(f"manifest 路径无效：{rel!r}")
-    p = Path(rel)
-    if p.is_absolute():
-        raise BuildError(f"manifest 路径不能是绝对路径：{rel}")
+    p = validate_rel_slug_path(rel, "manifest")
     root_resolved = Path(root).resolve()
     try:
         resolved = (root_resolved / p).resolve()
     except (OSError, ValueError) as e:
-        raise BuildError(f"manifest 路径无效：{rel}") from e
+        raise BuildError(f"[SEC-2] manifest 路径无效：{rel}", code="SEC-2") from e
     if resolved == root_resolved or not resolved.is_relative_to(root_resolved):
-        raise BuildError(f"manifest 路径越界：{rel}")
+        raise BuildError(f"[SEC-2] manifest 路径越界：{rel}", code="SEC-2")
     return resolved
 
 
@@ -106,10 +200,26 @@ def json_safe(text):
 def build(manifest_path, out=None, theme=None):
     parts = load(manifest_path)
     m = parts["manifest"]
+    sec4 = sec4_problems(parts)
+    if sec4:
+        where, msg = sec4[0]
+        raise BuildError(f"[SEC-4] {where}: {msg}", code="SEC-4")
     all_themes = themes_for(parts)
     theme = theme or m.get("theme") or ("neutral" if not parts["design"] else next(iter(all_themes)))
     if theme not in all_themes:
         raise BuildError(f"未知主题 '{theme}'，可选：{', '.join(all_themes)}")
+    for tname, tok in all_themes.items():
+        for k, v in tok.items():
+            if k == "label":
+                continue
+            valid = SIZE_TOKEN_RE.fullmatch(v) if k in ("radius", "font_size") else HEX_COLOR_RE.fullmatch(v)
+            if not isinstance(v, str) or FORBIDDEN_STYLE_RE.search(v) or not valid:
+                raise BuildError(f"[SEC-1] 主题 {tname}.{k} 值无效（颜色只允许 #rgb/#rrggbb）：{v!r}", code="SEC-1")
+    if out is not None:
+        out_p = Path(str(out))
+        if ".." in out_p.parts or re.search(r"""[\s<>"'&;]""", out_p.name):
+            raise BuildError(f"[SEC-2] 输出路径禁止包含 '..'、空格及 HTML 特殊字符：{out}", code="SEC-2")
+        validate_slug(out_p.stem, "out")
     idx = source_index.index(parts["source"], source_index.patterns(m))
     defs = {i: d for ids in idx.values() for i, d in ids.items()}
     data = {"title": m["title"], "language": m.get("language", "zh-CN"), "timezone": m.get("timezone", "Asia/Shanghai"),

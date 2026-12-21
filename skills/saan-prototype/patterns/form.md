@@ -26,6 +26,6 @@ Proto.action("book", function (c, a) {
 - Every action re-renders the page. If a field has its own `data-action`, keep what the user has typed in `c.data` (a draft object, `d` above) and render the form from it.
 - To show a message on the next page, switch first: `c.go("mine"); c.flash("预约成功", {…})` or the reverse both work; an old message from an earlier action is cleared automatically.
 - Field limits the source leaves open (for example a length limit) stay unenforced and get a `data-open` note next to the field.
-- On failure keep the user on the form unless the source says otherwise.
+- On failure keep the user on the form and preserve existing records unchanged unless the source says otherwise (`SEM-1`); escape prefilled field values with `c.esc(...)` (`SEC-3`) and bind interactions via `data-action` / `data-go`, never `javascript:` URLs or inline `on*=` handlers (`SEC-4`).
 - A form can be a sub-page (`Proto.page("book", {nav: false, …})`) or a dialog (`c.dialog(html)`). Prefer a dialog when the source names no page for it.
 - A date or filter field can refresh the page by itself: `<input type="date" name="day" data-action="setDay">`, then `Proto.action("setDay", function (c, a) { c.data.day = a.value; })`.

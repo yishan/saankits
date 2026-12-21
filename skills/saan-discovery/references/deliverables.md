@@ -1,6 +1,6 @@
 # Research artifacts
 
-Scale the artifact to the request. One Markdown brief is sufficient for a small scope. Create a separate customer guide when its audience or use differs. Follow existing file conventions; otherwise use `discovery-<topic>.md` and, when useful, `interview-guide-<topic>.md` in the agreed working directory. Do not create empty files for every possible output.
+Scale the artifact to the request. One Markdown brief is sufficient for a small scope. Create a separate customer guide when its audience or use differs. Follow existing file conventions; otherwise use `discovery-<topic>.md` and, when useful, `interview-guide-<topic>.md` in the agreed working directory, with lowercase ASCII `<topic>` slugs matching `^[a-z0-9][a-z0-9-]*$` (`SEC-2`: no `..`, slashes, spaces, or HTML special characters). Do not create empty files for every possible output.
 
 For a short input or interim brief, combine overlapping sections. Record a common evidence limitation once and refer to it; do not repeat the same facts and unknowns in a source ledger, workflow table, fit table, gap table, and conclusion. Keep the few consequential findings and next questions easy to find. Expand detail where the supplied material or requested decision requires it, not to fill the outline below.
 
@@ -40,7 +40,11 @@ Evidence status: observed/record-backed; participant report; inference; conflict
 
 ### Gap queue
 
-`Question ID | gap / neutral question | affected decision | respondent | prerequisite | useful evidence | status`
+For a numbered handoff use a Markdown table. Keep the literal ID first, affected decision or rule IDs third and status last. Adapt the middle columns to the research task.
+
+| ID | Gap / neutral question | Affected decision | Respondent | Prerequisite | Useful evidence | Status |
+|---|---|---|---|---|---|---|
+| Q-02 | How early can a reservation be made? | FR-C08 | Unassigned | Identify policy owner | Current policy | Open |
 
 Statuses can be: open, answered but unverified, evidence checked, conflicting, awaiting another role, explicitly deferred, or not applicable with reason. Use local-language labels. A proposed role is not an agreed assignment; an inferred deadline is not a commitment.
 
@@ -62,9 +66,11 @@ Keep internal product-fit hypotheses, risk rankings, and recommended business ru
 
 - Can each consequential rule, number, and fit claim be traced to its evidence or clearly labeled as a hypothesis?
 - Are actual practice, policy, desired behavior, and product behavior still distinct?
+- For list, form, or async workflows, are empty states, failures, permission boundaries, and exception rollbacks captured rather than Happy Path alone (`SEM-1`)?
+- Are expected outcomes paired with measurable metrics (or explicit `Q-NN` gaps when baselines are missing) instead of vague slogans (`SEM-2`), and for AI/automation scopes are deterministic hard rules, model steps, and uncertainty/failure takeover separated (`SEM-4`)?
 - Does approval completion remain distinct from business completion?
 - Do conflicts retain both accounts and a way to check them?
-- Are questions aimed at the missing information and the right role, without invented assignments?
+- Are questions aimed at the missing information and the right role, with every `待确认 / TBD / 暂定` item attached to an owner or decision gate before formal review (`SEM-5`), without invented assignments?
 - Is the output useful at the requested stage, with uncertainty and limitations explicit?
 
 These checks assess artifact quality. They do not establish that the customer accepted the rules or that the product has been verified in production.

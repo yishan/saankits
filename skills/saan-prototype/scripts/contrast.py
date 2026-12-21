@@ -10,6 +10,8 @@ REQUIRED = {"label", "bg", "surface", "border", "text", "muted", "accent", "acce
 
 def luminance(hex_color):
     h = hex_color.lstrip("#")
+    if len(h) == 3:
+        h = "".join(c * 2 for c in h)
     rgb = [int(h[k:k + 2], 16) / 255 for k in (0, 2, 4)]
     lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
     return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]

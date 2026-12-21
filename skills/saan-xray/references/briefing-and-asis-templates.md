@@ -1,6 +1,6 @@
 # Briefing and As-Is Specification Templates
 
-Use **Template 1 (Pass 1: System Overview Briefing)** for broad onboarding. Use **Template 2 (Pass 2: As-Is Module Specification)** for a requested breakdown or change baseline. For a single doubt or a correction, give the narrow answer and evidence directly. Omit unsupported detail. Preserve existing question IDs across passes and use `OQ-*` only for new local questions when no project convention exists.
+Use **Template 1 (Pass 1: System Overview Briefing)** for broad onboarding. Use **Template 2 (Pass 2: As-Is Module Specification)** for a requested breakdown or change baseline. For a single doubt or a correction, give the narrow answer and evidence directly. Omit unsupported detail. Preserve existing question IDs across passes, including `OQ-*`. Use `Q-NN` for new handoff questions unless the project specifies another convention.
 
 Follow the user's requested language (or the language of the request). Both English and Chinese structures are provided below.
 
@@ -130,6 +130,8 @@ Use this structure when drilling into a specific module or feature so it can dro
 |---|---|---|---|---|---|
 | FR-ASIS-001 | [Role + action] | [Validation order & rule] | [Record created/updated or preserved on failure] | [Toast/inline error/redirect] | `[Observed-UI]` |
 
+   - Explicitly capture empty states, load/submission failures, permission denials, and rollback/state preservation on lists, forms, and async calls (`SEM-1`), plus deterministic hard rules vs. model steps vs. fallback takeover for AI/automated features (`SEM-4`).
+
 4. **Discrepancies & Open Questions:**
-   - [ID | disputed behavior and sources | affected decision | next read-only check or neutral question for the relevant role | status]
+   - [ID | disputed behavior and sources | affected decision | next read-only check or neutral question for the relevant role | owner / decision gate & status (`SEM-5`)]
 ```

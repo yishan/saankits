@@ -1,0 +1,221 @@
+[
+  {
+    "args": [
+      "skills/saan-prd-writing/examples/bulk-archive/prd.zh-CN.md"
+    ],
+    "report": {
+      "exit_code": 0,
+      "counts": {
+        "error": 0,
+        "finding": 0,
+        "advice": 0
+      },
+      "definitions": {
+        "rules": 6,
+        "acceptance": 5,
+        "questions": 5,
+        "sources": 0
+      },
+      "issues": [],
+      "file": "skills/saan-prd-writing/examples/bulk-archive/prd.zh-CN.md",
+      "upstream": [],
+      "confirmed_count": 0
+    }
+  },
+  {
+    "args": [
+      "tests/saan-prd-writing/results/2026-11-04/room-booking/prd.md"
+    ],
+    "report": {
+      "exit_code": 0,
+      "counts": {
+        "error": 0,
+        "finding": 0,
+        "advice": 0
+      },
+      "definitions": {
+        "rules": 20,
+        "acceptance": 22,
+        "questions": 14,
+        "sources": 2
+      },
+      "issues": [],
+      "file": "tests/saan-prd-writing/results/2026-11-04/room-booking/prd.md",
+      "upstream": [],
+      "confirmed_count": 0
+    }
+  },
+  {
+    "args": [
+      "tests/e2e/room-booking/results/2026-11-05/02-prd/prd.md",
+      "--upstream",
+      "tests/e2e/room-booking/results/2026-11-05/01-discovery/discovery-room-booking.md",
+      "--confirmed",
+      "tests/e2e/room-booking/results/2026-11-05-rerun/05-prototype/prototype/manifest.json"
+    ],
+    "report": {
+      "exit_code": 0,
+      "counts": {
+        "error": 0,
+        "finding": 0,
+        "advice": 6
+      },
+      "definitions": {
+        "rules": 37,
+        "acceptance": 24,
+        "questions": 26,
+        "sources": 2
+      },
+      "issues": [
+        {
+          "level": "advice",
+          "code": "AC3",
+          "line": 181,
+          "subject": "FR-C01",
+          "message": "验收表中没有直接关联该规则的场景。",
+          "fix": "检查已有场景是否间接覆盖，必要时补充关联编号。",
+          "source": "prd"
+        },
+        {
+          "level": "advice",
+          "code": "AC3",
+          "line": 277,
+          "subject": "FR-B01",
+          "message": "验收表中没有直接关联该规则的场景。",
+          "fix": "检查已有场景是否间接覆盖，必要时补充关联编号。",
+          "source": "prd"
+        },
+        {
+          "level": "advice",
+          "code": "AC3",
+          "line": 280,
+          "subject": "FR-B04",
+          "message": "验收表中没有直接关联该规则的场景。",
+          "fix": "检查已有场景是否间接覆盖，必要时补充关联编号。",
+          "source": "prd"
+        },
+        {
+          "level": "advice",
+          "code": "AC3",
+          "line": 317,
+          "subject": "FR-L01",
+          "message": "验收表中没有直接关联该规则的场景。",
+          "fix": "检查已有场景是否间接覆盖，必要时补充关联编号。",
+          "source": "prd"
+        },
+        {
+          "level": "advice",
+          "code": "AC3",
+          "line": 355,
+          "subject": "FR-R01",
+          "message": "验收表中没有直接关联该规则的场景。",
+          "fix": "检查已有场景是否间接覆盖，必要时补充关联编号。",
+          "source": "prd"
+        },
+        {
+          "level": "advice",
+          "code": "AC3",
+          "line": 437,
+          "subject": "FR-M01",
+          "message": "验收表中没有直接关联该规则的场景。",
+          "fix": "检查已有场景是否间接覆盖，必要时补充关联编号。",
+          "source": "prd"
+        }
+      ],
+      "file": "tests/e2e/room-booking/results/2026-11-05/02-prd/prd.md",
+      "upstream": [
+        "tests/e2e/room-booking/results/2026-11-05/01-discovery/discovery-room-booking.md"
+      ],
+      "confirmed_count": 4
+    }
+  },
+  {
+    "args": [
+      "skills/saan-prototype/assets/example/source.md"
+    ],
+    "report": {
+      "exit_code": 0,
+      "counts": {
+        "error": 0,
+        "finding": 0,
+        "advice": 0
+      },
+      "definitions": {
+        "rules": 3,
+        "acceptance": 3,
+        "questions": 2,
+        "sources": 0
+      },
+      "issues": [],
+      "file": "skills/saan-prototype/assets/example/source.md",
+      "upstream": [],
+      "confirmed_count": 0
+    }
+  },
+  {
+    "args": [
+      "tests/saan-prototype/results/2026-11-05/no-prd/prototype/source.md"
+    ],
+    "report": {
+      "exit_code": 2,
+      "counts": {
+        "error": 0,
+        "finding": 1,
+        "advice": 0
+      },
+      "definitions": {
+        "rules": 3,
+        "acceptance": 4,
+        "questions": 6,
+        "sources": 0
+      },
+      "issues": [
+        {
+          "level": "finding",
+          "code": "Q3",
+          "line": 30,
+          "subject": "Q-1",
+          "message": "未决问题旁出现了暂定解释，请核对是否已当作规则使用。",
+          "fix": "请决策人核对暂定解释，未明确前保留备选解释和待定边界。",
+          "source": "prd"
+        }
+      ],
+      "file": "tests/saan-prototype/results/2026-11-05/no-prd/prototype/source.md",
+      "upstream": [],
+      "confirmed_count": 0
+    }
+  },
+  {
+    "args": [
+      "tests/saan-prototype/results/2026-11-05-rerun/no-prd/prototype/source.md"
+    ],
+    "report": {
+      "exit_code": 2,
+      "counts": {
+        "error": 0,
+        "finding": 1,
+        "advice": 0
+      },
+      "definitions": {
+        "rules": 3,
+        "acceptance": 6,
+        "questions": 6,
+        "sources": 0
+      },
+      "issues": [
+        {
+          "level": "finding",
+          "code": "Q3",
+          "line": 25,
+          "subject": "Q-03",
+          "message": "未决问题旁出现了暂定解释，请核对是否已当作规则使用。",
+          "fix": "请决策人核对暂定解释，未明确前保留备选解释和待定边界。",
+          "source": "prd"
+        }
+      ],
+      "file": "tests/saan-prototype/results/2026-11-05-rerun/no-prd/prototype/source.md",
+      "upstream": [],
+      "confirmed_count": 0
+    }
+  }
+]

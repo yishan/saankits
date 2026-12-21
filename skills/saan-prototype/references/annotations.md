@@ -16,6 +16,6 @@ A page label is annotated in its definition: `Proto.page("mine", {label: "我的
 
 - Use only IDs that exist in the source. Write them literally, as an attribute, an object key (`{open: "Q-12"}`), or an assignment (`opt.open = "Q-12"`). `check.py` cannot verify IDs built or passed at run time (`'Q-' + n`, `{rule: why.rule}`) and lists them as 提示 N2. When a rule function returns its ID, also write each possible ID literally somewhere on the page, for example in the pending block or the control it governs, so the check can see it.
 - Confirmed wording (`confirmed_text` in the manifest) appears exactly as written in the source and never carries `data-proposal`.
-- For an open question, render the smallest pending block that shows where the decision lands, for example `<p class="p-pending p-review-only" data-open="Q-20">停用会议室的显示方式待定</p>`. `p-review-only` hides the block in a clean demo. Do not pick an answer.
+- For an open question, render the smallest pending block that shows where the decision lands, for example `<p class="p-pending p-review-only" data-open="Q-20">停用会议室的显示方式待定</p>`. `p-review-only` hides the block in a clean demo. Do not pick an answer, and never leave raw `待确认 / TBD / 暂定` copy without `data-open="Q-…"` or an explicit owner/decision gate (`SEM-5`).
 - Messages from actions use `c.flash(text, {kind, proposal, open, rule})`; the same rules apply.
 - When the whole page area depends on an open question, say so once at the top of the area instead of annotating every control.

@@ -3,7 +3,7 @@ name: saan-xray
 description: "Inspect an existing application, repository or UI snapshot to explain current behavior. Trace a disputed rule, brief a new owner or extract an As-Is module specification before a change. Prefer saan-inquiry for deciding what problem to solve, saan-discovery for field practice and saan-prd-writing for target requirements. Triggers on: understand this system, onboard to a project, legacy system, reverse-engineer, as-is spec, current-state analysis, walk through the app, explain this codebase in business terms, 系统摸底, 存量系统梳理, 现状梳理, 核实现有逻辑, 代码逆向业务说明, 项目全景简报, 现状规格提取, 接手项目, 老系统."
 metadata:
   author: Yishan
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Saan X-Ray
@@ -45,8 +45,9 @@ Read [Exploration playbook](references/exploration-playbook.md) when planning a 
 Whether reading UI or code, express findings in **user, business, and domain terms** rather than framework mechanics:
 
 - **Organize by `Module → Function`, not directory trees.** Group routes, components, and controllers into the business capabilities users recognize. Keep file paths or route URLs as compact evidence citations rather than section headings.
-- **Trace end-to-end journeys.** Connect the trigger, actor, sequence of screens/actions, and resulting record or state change across modules.
+- **Trace end-to-end journeys.** Connect the trigger, actor, sequence of screens/actions, and resulting record or state change across modules. For lists, forms, and async calls, explicitly inspect and record empty states, load/submission failures, unauthorized/disabled states, and failure rollback/preservation (`SEM-1`); flag Happy-Path-only implementations as gaps.
 - **Extract explicit state lifecycles.** Identify each core business object's confirmed states (marking initial and terminal states) and observed transitions (`current state × trigger/actor/condition → target state`), including which actions are hidden or disabled in each state.
+- **Separate measurable baselines and AI boundaries.** Distinguish observed numeric limits/thresholds (timeouts, rates, counts) from unquantified claims (`SEM-2`). When reverse-engineering AI or automated features (`SEM-4`), explicitly document which steps run deterministic code rules, which call models, and what fallback or human takeover executes on low confidence or error.
 - **Surface UI vs. code discrepancies.** When combining live UI/screenshots with code, explicitly flag:
   - **Hidden or gated capabilities:** Routes, fields, or actions present in code but absent or disabled in the UI (e.g., behind feature flags, role checks, or unlinked pages).
   - **Dead or stubbed UI:** Buttons, filters, or tabs visible in the interface that call no backend logic or hardcode mock responses.
@@ -64,6 +65,8 @@ Never invent business rules, validation order, background timers, or permission 
 Keep runtime records and stakeholder accounts attributed in plain language with environment, role, version and case where known. Do not relabel either as direct UI or code observations. Check record identity before joining sources. Without a matching identifier, describe what the sample shows and leave the specific case unmatched. For apparent conflicts, preserve both accounts and explain what observation would distinguish them.
 
 ## Connect cleanly to downstream skills
+
+For a project handoff, keep the requested or existing location, ensuring saved filename `<slug>` values match `^[a-z0-9][a-z0-9-]*$` (`SEC-2`: no `..`, slashes, spaces, or HTML special characters). Default to `00-xray/` for files in a new shared workspace. Give new baselines or discrepancies `X-NN` IDs and cite original `S-NN` locators. Check project records and append new `Q-NN` above the highest number, including closed items. Flag ID collisions. Attach a responsible role or verification/decision gate (`Q-NN`) to every `待确认 / TBD / 暂定` item before formal review handoff (`SEM-5`). Preserve confirmed wording verbatim alongside differing observed labels. An observation alone does not change a decision. No `.saan/` index is required.
 
 When a next step would help, select one that fits the user's goal. Carry forward existing source and question IDs (including `Q-NN` or `OQ-*`), the supported finding, the unresolved part and what would settle it. Keep inspectable implementation gaps here. Route only questions about real practice or intent to people.
 

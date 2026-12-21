@@ -4,7 +4,7 @@
 
 X-ray an existing live system (via browser or Computer Use), codebase, or UI screenshots to answer a specific question, produce a **System Overview Briefing** or extract **As-Is module specifications**. The [introduction](https://kits.yishan.app/xray/) includes English and Chinese.
 
-Skill version: **0.2.0**.
+Skill version: **0.3.0**.
 
 ## When to use it
 
@@ -76,6 +76,14 @@ saan-xray/
 ```
 
 ## Changes
+
+### v0.3.0
+
+Add shared filename slug (`SEC-2`) and product semantic inspection rules covering non-happy-path states (`SEM-1`), measurable baselines (`SEM-2`), AI/deterministic boundaries (`SEM-4`), and open-question attribution (`SEM-5`).
+
+### v0.2.1
+
+Link baseline findings to source IDs and preserve existing question IDs. Record observed labels separately from confirmed wording. [Handoff contract](../handoff-contract.md)
 
 ### v0.2.0
 

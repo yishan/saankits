@@ -232,11 +232,19 @@ class ValidationCLITests(unittest.TestCase):
 class OverlayFillValidationTests(unittest.TestCase):
     def test_invalid_overlay_fills_raise_spec_error(self):
         payload = '#EFF5FF"/><g data-injected-marker="1"/><rect fill="#EFF5FF'
-        for bad_fill in (payload, "#fff", "EFF5FF", "red", "   ", "#GGGGGG", 123, False, ["#EFF5FF"]):
+        for bad_fill in (payload, "EFF5FF", "red", "url(#x)", "#fff;stroke:red", "   ", "#GGGGGG", 123, False, ["#EFF5FF"]):
             with self.subTest(fill=bad_fill):
                 spec = single_node()
                 spec["overlays"] = [{"kind": "zone", "label": "Zone", "fill": bad_fill, "targets": ["step"]}]
-                with self.assertRaisesRegex(SpecError, r"overlays\[0\]\.fill"):
+                with self.assertRaisesRegex(SpecError, r"SEC-1.*overlays\[0\]\.fill"):
+                    r.build_spec(spec)
+
+    def test_sec1_rejects_injected_stroke_color_and_inline_style(self):
+        for field, bad_val in (("stroke", 'red;url(#x)'), ("color", '<script>'), ("style", "fill:red")):
+            with self.subTest(field=field):
+                spec = single_node()
+                spec["nodes"][0][field] = bad_val
+                with self.assertRaisesRegex(SpecError, r"SEC-1"):
                     r.build_spec(spec)
 
     def test_direct_diagram_and_wb_dsl_reject_invalid_zone_fill(self):
@@ -252,19 +260,16 @@ class OverlayFillValidationTests(unittest.TestCase):
             r.to_wb_dsl(d)
 
     def test_valid_and_empty_overlay_fills_render(self):
-        for fill in ("#EFF5FF", "#eff5ff", "", None):
+        for fill, expected in (("#EFF5FF", "#EFF5FF"), ("#eff5ff", "#eff5ff"), ("#fff", "#ffffff"), ("zone_core", None), ("", None), (None, None)):
             with self.subTest(fill=fill):
                 spec = single_node()
                 ov = {"kind": "zone", "label": "Zone", "targets": ["step"]}
-                if fill is not None:
-                    ov["fill"] = fill
-                else:
-                    ov["fill"] = None
+                ov["fill"] = fill
                 spec["overlays"] = [ov]
                 _, svg, *_ = r.build_spec(spec)
                 ET.fromstring(svg)
-                if fill:
-                    self.assertIn(f'fill="{fill}"', svg)
+                if expected:
+                    self.assertIn(f'fill="{expected}"', svg)
 
     def test_cli_rejects_injected_overlay_fill_with_exit_three(self):
         spec = single_node()
@@ -276,10 +281,10 @@ class OverlayFillValidationTests(unittest.TestCase):
         }]
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
-            source = root / "fill_case.json"
-            html_out = root / "fill_case.html"
-            svg_out = root / "fill_case.svg"
-            result_out = root / "fill_case.result.json"
+            source = root / "fill-case.json"
+            html_out = root / "fill-case.html"
+            svg_out = root / "fill-case.svg"
+            result_out = root / "fill-case.result.json"
             source.write_text(json.dumps(spec), encoding="utf-8")
             proc = subprocess.run(
                 [sys.executable, str(SCRIPTS / "render.py"), str(source),
@@ -287,6 +292,7 @@ class OverlayFillValidationTests(unittest.TestCase):
                 capture_output=True, text=True,
             )
             self.assertEqual(proc.returncode, 3, proc.stdout + proc.stderr)
+            self.assertIn("SEC-1", proc.stdout)
             self.assertEqual(json.loads(result_out.read_text())["status"], "invalid_spec")
             self.assertFalse(svg_out.exists())
             self.assertFalse(html_out.exists())

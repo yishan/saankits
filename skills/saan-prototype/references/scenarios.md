@@ -9,7 +9,7 @@ A scenario is the starting point for one review conversation. Switching scenario
 ```
 
 - `id`: unique, short. `label`: what the reviewer sees in the picker.
-- `acceptance`: acceptance-scenario IDs this scenario demonstrates. One scenario may cover several; leave it empty only for an orientation scenario.
+- `acceptance`: for a PRD handoff map each demonstrable `AC-NN` to its own scenario and trace entry. Retain existing grouped mappings when revising a project that uses them. Orientation or pending-boundary demos without an acceptance claim use an empty list.
 - `role`: a role `id` from the manifest. The reviewer can still switch roles.
 - `now`: an ISO time with offset. Rules about "already started", deadlines, or lead time read `c.now`. Pick a time that makes the scenario's rule visible.
 - `page` (optional): the page to open.

@@ -183,6 +183,109 @@ class BuildTests(unittest.TestCase):
         self.assertNotIn("<", raw)
         self.assertEqual(json.loads(raw)["worst_case"]["note"], note)
 
+    def _copy_example(self, td, mutate_manifest=None):
+        src = Path(td) / "proto"
+        src.mkdir()
+        for f in ("manifest.json", "source.md", "rules.js", "scenarios.json", "worst-case.json", "trace.md"):
+            (src / f).write_text((EXAMPLE.parent / f).read_text(encoding="utf-8"), encoding="utf-8")
+        (src / "pages").mkdir()
+        (src / "pages" / "devices.js").write_text((EXAMPLE.parent / "pages" / "devices.js").read_text(encoding="utf-8"), encoding="utf-8")
+        if mutate_manifest:
+            m = json.loads((src / "manifest.json").read_text(encoding="utf-8"))
+            mutate_manifest(m)
+            (src / "manifest.json").write_text(json.dumps(m, ensure_ascii=False), encoding="utf-8")
+        return src
+
+    def test_relative_path_traversal_is_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            outside = Path(td) / "outside-canary.txt"
+            outside.write_text("CANARY_OUTSIDE_ROOT_9f2a1b", encoding="utf-8")
+            nested = Path(td) / "nested"
+            nested.mkdir()
+            for field in ("source", "rules", "scenarios", "worst_case", "trace", "design"):
+                with self.subTest(field=field):
+                    sub = nested / f"case_{field}"
+                    sub.mkdir()
+                    src = self._copy_example(sub, lambda m, f=field: m.update({f: "../../../outside-canary.txt"}))
+                    with self.assertRaises(mod("build").BuildError):
+                        mod("build").load(src / "manifest.json")
+            sub = nested / "case_pages"
+            sub.mkdir()
+            src = self._copy_example(sub, lambda m: m.update(pages=["../../../outside-canary.txt"]))
+            with self.assertRaises(mod("build").BuildError):
+                mod("build").load(src / "manifest.json")
+
+    def test_absolute_path_is_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            outside = Path(td) / "secret.txt"
+            outside.write_text("SECRET", encoding="utf-8")
+            src = self._copy_example(td, lambda m: m.update(rules=str(outside.resolve())))
+            with self.assertRaises(mod("build").BuildError):
+                mod("build").load(src / "manifest.json")
+            # Even an absolute path inside root must be rejected
+            inside_abs = str((src / "rules.js").resolve())
+            m = json.loads((src / "manifest.json").read_text(encoding="utf-8"))
+            m["rules"] = inside_abs
+            (src / "manifest.json").write_text(json.dumps(m, ensure_ascii=False), encoding="utf-8")
+            with self.assertRaises(mod("build").BuildError):
+                mod("build").load(src / "manifest.json")
+
+    def test_symlink_escaping_root_is_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            outside = Path(td) / "outside.txt"
+            outside.write_text("OUTSIDE_SYMLINK_SECRET", encoding="utf-8")
+            src = self._copy_example(td, lambda m: m.update(rules="link.js"))
+            (src / "link.js").symlink_to(outside)
+            with self.assertRaises(mod("build").BuildError):
+                mod("build").load(src / "manifest.json")
+
+    def test_invalid_path_entries_raise_build_error(self):
+        cases = [
+            ("non_string_rules", lambda m: m.update(rules=123)),
+            ("non_string_design", lambda m: m.update(design={"path": "design.json"})),
+            ("empty_page_entry", lambda m: m.update(pages=[""])),
+            ("non_string_page_entry", lambda m: m.update(pages=[123])),
+            ("non_list_pages", lambda m: m.update(pages="pages/devices.js")),
+            ("root_dot_path", lambda m: m.update(rules=".")),
+        ]
+        for name, mutate in cases:
+            with tempfile.TemporaryDirectory() as td, self.subTest(case=name):
+                src = self._copy_example(td, mutate)
+                with self.assertRaises(mod("build").BuildError):
+                    mod("build").load(src / "manifest.json")
+
+    def test_html_and_case_insensitive_script_tags_are_escaped(self):
+        title = 'Demo</title><meta name="inert-title-marker" content="1"><title>'
+        lang = 'zh-CN" data-inert-lang-marker="1'
+        with tempfile.TemporaryDirectory() as td:
+            src = self._copy_example(td, lambda m: m.update(title=title, language=lang))
+            page_path = src / "pages" / "devices.js"
+            page_path.write_text(page_path.read_text(encoding="utf-8") + '\nvar x = "</SCRIPT>";\n', encoding="utf-8")
+            out_html = mod("build").build(src / "manifest.json", self.out).read_text(encoding="utf-8")
+        self.assertIn(
+            '<html lang="zh-CN&quot; data-inert-lang-marker=&quot;1">',
+            out_html,
+        )
+        self.assertIn(
+            "<title>Demo&lt;/title&gt;&lt;meta name=&quot;inert-title-marker&quot; content=&quot;1&quot;&gt;&lt;title&gt;</title>",
+            out_html,
+        )
+        self.assertNotIn("</SCRIPT>", out_html)
+        self.assertIn('"<\\/script>"', out_html)
+        self.assertEqual(out_html.count("<script"), 5)
+        self.assertEqual(len(re.findall(r"</script>", out_html, re.IGNORECASE)), 5)
+
+    def test_page_header_comment_is_script_safe(self):
+        with tempfile.TemporaryDirectory() as td:
+            bad_rel = "pages/a</SCRIPT>b.js"
+            src = self._copy_example(td, lambda m: m.update(pages=[bad_rel]))
+            (src / bad_rel).parent.mkdir(parents=True, exist_ok=True)
+            (src / bad_rel).write_text((src / "pages" / "devices.js").read_text(encoding="utf-8"), encoding="utf-8")
+            out_html = mod("build").build(src / "manifest.json", self.out).read_text(encoding="utf-8")
+        self.assertNotIn("</SCRIPT>", out_html)
+        self.assertIn("/* pages/a<\\/script>b.js */", out_html)
+        self.assertEqual(len(re.findall(r"</script>", out_html, re.IGNORECASE)), 5)
+
 
 class CheckTests(unittest.TestCase):
     def codes(self, mutate):

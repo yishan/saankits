@@ -1850,34 +1850,46 @@ def _titlebar(S, t, W, title):
            color=t["titletext"], id="titlebar", align="left" if plain else "center")
 
 
-def _legend_row(S, t, items, x0, y, W):
-    """items: (kind, label). Wraps to a second line when it runs out of width."""
+def _legend_sw(S, t, items, y, W):
+    """items: (kind, label, opts). kind: box | tag | flow | rel | diamond | dot | line. Wraps at the page edge; returns extra lines."""
     S.rect(BODY_PAD, y - 16, W - 2 * BODY_PAD, 1, fill=t["rule"], rx=0)
-    S.text(x0, y, 40, 20, tr(t, '图例'), FS, 600, t["soft"], "left")
-    x, line = x0 + 48, 0
-    for kind, label in items:
-        need = 40 + text_w(label) + 24
-        if x + need > W - BODY_PAD and x > x0 + 48:
-            x, line = x0 + 48, line + 1
+    S.text(BODY_PAD + 8, y, 40, 20, tr(t, '图例'), FS, 600, t["soft"], "left")
+    x0 = BODY_PAD + 56
+    x, line = x0, 0
+    for kind, label, o in items:
+        if x + 40 + text_w(label) + 24 > W - BODY_PAD and x > x0:
+            x, line = x0, line + 1
         yy = y + line * 32
-        sw = {} if kind.startswith("tag:") else {"core": (t["accent_tint"], t["accent"]), "sys": (t["sys_int"], t["sys_ext_stroke"] if t.get("sys_unified") else t["sys_int_stroke"]), "ext": (t["sys_ext"], t["sys_ext_stroke"]),
-              "ai": (t["ai_fill"], t["ai_stroke"]), "more": (t["paper"], t["frame"]), "chip": (t["node"], None),
-              "panel": (t["paper"], t["rule"]), "pk": (t["paper"], t["rule"])}.get(kind)
-        if kind.startswith("tag:"):
-            S.rect(x, yy + 3, 26, 14, fill=t["paper"], stroke=t["muted"], rx=2, text=kind[4:], fs=9, weight=600,
-                   color=t["muted"], z=2)
+        if kind == "box":
+            S.rect(x, yy + 2, 28, 16, fill=o.get("fill", t["node"]), stroke=o.get("stroke"), rx=o.get("rx", 4),
+                   dash=o.get("dash"), text=o.get("text"), fs=o.get("fs", FS), weight=o.get("weight", 400),
+                   color=o.get("color"), z=o.get("z", 2))
+            x += 36
+        elif kind == "tag":
+            S.rect(x, yy + 3, 26, 14, fill=o.get("fill", t["paper"]), stroke=o.get("stroke", t["muted"]),
+                   rx=o.get("rx", 2), text=o.get("text", ""), fs=o.get("fs", 9), weight=o.get("weight", 600),
+                   color=o.get("color", t["muted"]), z=o.get("z", 2))
             x += 34
         elif kind == "flow":
-            S.poly([(x, yy + 4), (x + 12, yy + 10), (x, yy + 16)], t["ink"])
+            S.poly([(x, yy + 4), (x + 12, yy + 10), (x, yy + 16)], o.get("fill", t["ink"]), z=o.get("z", 2))
             x += 20
         elif kind == "rel":
-            S.conn([(x, yy + 10), (x + 30, yy + 10)], t["muted"], 1.2, end=False)
-            S.text(x - 2, yy - 2, 10, 12, "1", 10, 500, t["muted"], "left", mono=True)
-            S.text(x + 24, yy - 2, 10, 12, "N", 10, 500, t["muted"], "left", mono=True)
+            col = o.get("color", t["muted"])
+            S.conn([(x, yy + 10), (x + 30, yy + 10)], col, 1.2, end=False)
+            S.text(x - 2, yy - 2, 10, 12, "1", 10, 500, col, "left", mono=True)
+            S.text(x + 24, yy - 2, 10, 12, "N", 10, 500, col, "left", mono=True)
             x += 40
-        else:
-            S.rect(x, yy + 2, 28, 16, fill=sw[0], stroke=sw[1], rx=4, dash="4,3" if kind == "more" else None)
-            x += 36
+        elif kind == "diamond":
+            S.rect(x + 6, yy + 3, 14, 14, fill=o.get("fill", t["paper"]), stroke=o.get("stroke"), dash=o.get("dash"),
+                   shape="diamond", z=2)
+            x += 28
+        elif kind == "dot":
+            S.rect(x + 7, yy + 4, 12, 12, fill=o.get("fill", t["ink"]), stroke=o.get("stroke"), rx=6, z=2)
+            x += 28
+        else:   # line
+            S.conn([(x, yy + 10), (x + 30, yy + 10)], o.get("color", t["muted"]), 1.5, o.get("dash", ""),
+                   end=o.get("arrow", True), z=2)
+            x += 40
         S.text(x, yy, text_w(label) + 8, 20, label, FS, 400, t["ink"], "left")
         x += text_w(label) + 24
     return line
@@ -2055,17 +2067,24 @@ class LayersDiagram:
 
         _titlebar(S, t, W, sp.get("title", tr(self.t, '总体架构')))
         legend = []
-        if "core" in self.used: legend.append(("core", tr(self.t, '核心业务')))
+        if "core" in self.used:
+            legend.append(("box", tr(self.t, '核心业务'), {"fill": t["accent_tint"], "stroke": t["accent"], "z": 0}))
         if "sys" in self.used and not (t.get("sys_unified") and "ext" in self.used):
-            legend.append(("sys", tr(self.t, '系统') if t.get("sys_unified") else tr(self.t, '内部系统')))
-        if "ext" in self.used: legend.append(("ext", tr(self.t, '系统') if t.get("sys_unified") else tr(self.t, '外部系统')))
-        if "ai" in self.used: legend.append(("ai", self.t["special_label"]))
-        if "flow" in self.used: legend.append(("flow", tr(self.t, '流程推进')))
-        if "more" in self.used: legend.append(("more", tr(self.t, '可扩展')))
+            legend.append(("box", tr(self.t, '系统') if t.get("sys_unified") else tr(self.t, '内部系统'),
+                           {"fill": t["sys_int"], "stroke": t["sys_ext_stroke"] if t.get("sys_unified") else t["sys_int_stroke"], "z": 0}))
+        if "ext" in self.used:
+            legend.append(("box", tr(self.t, '系统') if t.get("sys_unified") else tr(self.t, '外部系统'),
+                           {"fill": t["sys_ext"], "stroke": t["sys_ext_stroke"], "z": 0}))
+        if "ai" in self.used:
+            legend.append(("box", self.t["special_label"], {"fill": t["ai_fill"], "stroke": t["ai_stroke"], "z": 0}))
+        if "flow" in self.used:
+            legend.append(("flow", tr(self.t, '流程推进'), {}))
+        if "more" in self.used:
+            legend.append(("box", tr(self.t, '可扩展'), {"fill": t["paper"], "stroke": t["frame"], "dash": "4,3", "z": 0}))
         H = y_bot + 24
         if legend:
             ly = y_bot + 40
-            extra = _legend_row(S, t, legend, BODY_PAD + 8, ly, W)
+            extra = _legend_sw(S, t, legend, ly, W)
             H = ly + 40 + extra * 32
         self.W, self.H = W, H
         if len(self.cores) > self.core_limit:
@@ -2373,10 +2392,12 @@ class ERDiagram:
         bottom = max(b.b for b in boxes)
         _titlebar(S, t, W, sp.get("title", tr(self.t, '数据模型')))
         ly = bottom + 48
-        legend = [("tag:PK", tr(self.t, '主键')), ("tag:FK", tr(self.t, '外键')), ("rel", tr(self.t, '两端标基数'))]
+        legend = [("tag", tr(self.t, '主键'), {"text": "PK"}),
+                  ("tag", tr(self.t, '外键'), {"text": "FK"}),
+                  ("rel", tr(self.t, '两端标基数'), {})]
         if cores:
-            legend.insert(0, ("core", tr(self.t, '聚合根')))
-        extra = _legend_row(S, t, legend, BODY_PAD + 8, ly, W)
+            legend.insert(0, ("box", tr(self.t, '聚合根'), {"fill": t["accent_tint"], "stroke": t["accent"], "z": 0}))
+        extra = _legend_sw(S, t, legend, ly, W)
         self.W, self.H = W, ly + 40 + extra * 32
 
     def _entity(self, e, b):
@@ -2805,59 +2826,28 @@ class OrgDiagram:
         _titlebar(S, t, W, sp.get("title", tr(self.t, '组织架构与数据隔离')))
         bottom = max([bottom] + [f[3] for f in frames.values()])
         legend = []
-        if "hq" in self.used: legend.append(("hq", tr(self.t, '总部 / 上级')))
-        if "unit" in self.used: legend.append(("chip", tr(self.t, '组织单元')))
-        if "core" in self.used: legend.append(("core", tr(self.t, '核心单元')))
-        if "virtual" in self.used: legend.append(("more", tr(self.t, '虚拟组织')))
-        if "shared" in self.used: legend.append(("scope_s", tr(self.t, '共享数据域')))
-        if "isolated" in self.used: legend.append(("scope_i", tr(self.t, '隔离数据域')))
-        if "grant" in self.used: legend.append(("tag:A1", tr(self.t, '跨域授权')))
+        if "hq" in self.used:
+            legend.append(("box", tr(self.t, '总部 / 上级'), {"fill": t["hub"], "z": 0}))
+        if "unit" in self.used:
+            legend.append(("box", tr(self.t, '组织单元'), {"fill": t["node"], "z": 0}))
+        if "core" in self.used:
+            legend.append(("box", tr(self.t, '核心单元'), {"fill": t["accent_tint"], "stroke": t["accent"], "z": 0}))
+        if "virtual" in self.used:
+            legend.append(("box", tr(self.t, '虚拟组织'), {"fill": t["paper"], "stroke": t["frame"], "dash": "4,3", "z": 0}))
+        if "shared" in self.used:
+            legend.append(("box", tr(self.t, '共享数据域'), {"fill": t["accent_zone"], "stroke": t["accent"], "dash": "4,3", "z": 0}))
+        if "isolated" in self.used:
+            legend.append(("box", tr(self.t, '隔离数据域'), {"fill": t["paper"], "stroke": t["muted"], "dash": "4,3", "z": 0}))
+        if "grant" in self.used:
+            legend.append(("box", tr(self.t, '跨域授权'), {"fill": t["accent_tint"], "stroke": t["accent"], "rx": 8,
+                                                            "text": "A1", "fs": 9, "weight": 600, "color": t["accent"], "z": 2}))
         ly = bottom + 40
-        extra = self._legend(legend, ly, W)
+        extra = _legend_sw(S, t, legend, ly, W)
         ny = ly + 36 + extra * 32
         lines = [line for note in self.notes for line in _wrap_w(note, W - 2 * BODY_PAD - 64)]
         for k, line in enumerate(lines):
             S.text(BODY_PAD + 56, ny + k * 22, max(240, text_w(line) + 16), 20, line, FS, 400, t["muted"], "left")
         self.W, self.H = W, ny + 22 * len(lines) + 24
-
-    def _legend(self, items, y, W):
-        t, S = self.t, self.S
-        mapped = []
-        for kind, label in items:
-            if kind == "hq":
-                mapped.append(("chip_hub", label))
-            elif kind.startswith("scope_"):
-                mapped.append((kind, label))
-            elif kind.startswith("tag:"):
-                mapped.append(("grant", label))
-            else:
-                mapped.append((kind, label))
-        S.rect(BODY_PAD, y - 16, W - 2 * BODY_PAD, 1, fill=t["rule"], rx=0)
-        S.text(BODY_PAD + 8, y, 40, 20, tr(self.t, '图例'), FS, 600, t["soft"], "left")
-        x, line = BODY_PAD + 56, 0
-        for kind, label in mapped:
-            if x + 40 + text_w(label) + 24 > W - BODY_PAD and x > BODY_PAD + 56:
-                x, line = BODY_PAD + 56, line + 1
-            yy = y + line * 32
-            if kind == "chip_hub":
-                S.rect(x, yy + 2, 28, 16, fill=t["hub"], rx=4)
-            elif kind == "chip":
-                S.rect(x, yy + 2, 28, 16, fill=t["node"], rx=4)
-            elif kind == "core":
-                S.rect(x, yy + 2, 28, 16, fill=t["accent_tint"], stroke=t["accent"], rx=4)
-            elif kind == "more":
-                S.rect(x, yy + 2, 28, 16, fill=t["paper"], stroke=t["frame"], rx=4, dash="4,3")
-            elif kind == "scope_s":
-                S.rect(x, yy + 2, 28, 16, fill=t["accent_zone"], stroke=t["accent"], rx=4, dash="4,3")
-            elif kind == "scope_i":
-                S.rect(x, yy + 2, 28, 16, fill=t["paper"], stroke=t["muted"], rx=4, dash="4,3")
-            elif kind == "grant":
-                S.rect(x, yy + 2, 28, 16, fill=t["accent_tint"], stroke=t["accent"], rx=8, text="A1", fs=9,
-                       weight=600, color=t["accent"], z=2)
-            x += 36
-            S.text(x, yy, text_w(label) + 8, 20, label, FS, 400, t["ink"], "left")
-            x += text_w(label) + 24
-        return line
 
     # ---------------------------------------------------------------- outputs
     def svg(self, slug="biz"):
@@ -2876,36 +2866,6 @@ class OrgDiagram:
 
 
 # ================================================================ shared helpers for fishbone / timeline / quadrant
-def _legend_sw(S, t, items, y, W):
-    """items: (kind, label, opts). kind: box | diamond | dot | line. Wraps at the page edge; returns extra lines."""
-    S.rect(BODY_PAD, y - 16, W - 2 * BODY_PAD, 1, fill=t["rule"], rx=0)
-    S.text(BODY_PAD + 8, y, 40, 20, tr(t, '图例'), FS, 600, t["soft"], "left")
-    x0 = BODY_PAD + 56
-    x, line = x0, 0
-    for kind, label, o in items:
-        if x + 40 + text_w(label) + 24 > W - BODY_PAD and x > x0:
-            x, line = x0, line + 1
-        yy = y + line * 32
-        if kind == "box":
-            S.rect(x, yy + 2, 28, 16, fill=o.get("fill", t["node"]), stroke=o.get("stroke"), rx=o.get("rx", 4),
-                   dash=o.get("dash"), z=2)
-            x += 36
-        elif kind == "diamond":
-            S.rect(x + 6, yy + 3, 14, 14, fill=o.get("fill", t["paper"]), stroke=o.get("stroke"), dash=o.get("dash"),
-                   shape="diamond", z=2)
-            x += 28
-        elif kind == "dot":
-            S.rect(x + 7, yy + 4, 12, 12, fill=o.get("fill", t["ink"]), stroke=o.get("stroke"), rx=6, z=2)
-            x += 28
-        else:   # line
-            S.conn([(x, yy + 10), (x + 30, yy + 10)], o.get("color", t["muted"]), 1.5, o.get("dash", ""),
-                   end=o.get("arrow", True), z=2)
-            x += 40
-        S.text(x, yy, text_w(label) + 8, 20, label, FS, 400, t["ink"], "left")
-        x += text_w(label) + 24
-    return line
-
-
 class _SceneDiagram:
     """Common plumbing: theme, scene, findings, outputs."""
     vertical = False

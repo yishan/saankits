@@ -1,8 +1,12 @@
 """Load and validate a saan-prototype design profile (design.json)."""
 import json
+import re
 from pathlib import Path
 
 USES = {"status", "actions", "confirm", "field", "filter", "table"}
+HEX_COLOR_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
+SIZE_TOKEN_RE = re.compile(r"^\d+(?:\.\d+)?(?:px|rem|em)$")
+FORBIDDEN_STYLE_RE = re.compile(r"""["'<>]|;|url\s*\(""", re.I)
 
 
 def load(path):
@@ -29,6 +33,13 @@ def load(path):
         for name, t in d["themes"].items():
             if not isinstance(t, dict):
                 problems.append(f"主题 {name} 必须是对象")
+                continue
+            for k, v in t.items():
+                if k == "label":
+                    continue
+                valid = SIZE_TOKEN_RE.fullmatch(v) if k in ("radius", "font_size") else HEX_COLOR_RE.fullmatch(v)
+                if not isinstance(v, str) or FORBIDDEN_STYLE_RE.search(v) or not valid:
+                    problems.append(f"[SEC-1] 主题 {name}.{k} 只允许受控数值或 #rgb/#rrggbb 色值，禁止引号、尖括号、分号与 url()")
     comps = d.get("components", {})
     if not isinstance(comps, dict):
         problems.append("components 必须是对象")

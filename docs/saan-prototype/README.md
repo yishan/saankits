@@ -154,6 +154,10 @@ The design profile was run once in a fresh context with the room-booking PRD and
 
 ## Changes
 
+### v0.5.0
+
+Add blocking security lint (`SEC-1` theme color allowlist, `SEC-2` path/slug validation, `SEC-3` mandatory template escaping, `SEC-4` dangerous protocol/inline-event/external-script blocking) and semantic lint (`SEM-1`, `SEM-2`, `SEM-4`, `SEM-5`) across `build.py`, `check.py`, `design.py`, and `runtime.js`.
+
 ### v0.4.0
 
 Keep resolved questions in the source without reopening them. Check whole question IDs and flag confirmed literals marked as proposals. Undecided boundaries stay pending without changing records. [Handoff contract](../handoff-contract.md)

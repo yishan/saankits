@@ -194,6 +194,11 @@
     if (e.target.closest("[data-p-close]")) { S.dialog = null; S.flash = null; return render(); }
     var go = e.target.closest("[data-go]");
     if (go) { S.page = go.getAttribute("data-go"); S.flash = null; S.dialog = null; return render(); }
+    var link = e.target.closest("a[href]");
+    if (link && /^\s*(?:javascript|vbscript|data)\s*:/i.test(link.getAttribute("href") || "")) {
+      e.preventDefault();
+      return;
+    }
     var act = e.target.closest("button[data-action], a[data-action]");
     if (act && !act.disabled) { e.preventDefault(); run(act.getAttribute("data-action"), act); }
   });

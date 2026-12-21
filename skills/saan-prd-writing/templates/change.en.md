@@ -6,7 +6,7 @@ Writing guidance: use this form for a scoped change within an existing project. 
 
 ## Background and scope
 
-[Who encounters which problem, in what situation? What changes, for which roles, surfaces, and business objects? Define relevant exclusions.]
+[Who encounters which problem, in what situation? What changes, for which roles, surfaces, and business objects, and which measurable acceptance metric verifies it (latency, accuracy, error rate, manual intervention rate, etc.; avoid unquantified slogans, logging missing baselines under `Q-NN`, `SEM-2`)? Define relevant exclusions.]
 
 Sources: [materials actually read, versions, dates, locations]. Project baseline: [confirmed project rules or documents; identify missing references and their impact].
 
@@ -40,7 +40,7 @@ Sources: [materials actually read, versions, dates, locations]. Project baseline
 |---|---|---|---|
 | FR-001 | [Who acts in which state and conditions] | [Validation, processing, referenced state transition or state preservation, data effects] | [Feedback or failure result] |
 
-[Add other dependencies, permissions, or inputs/outputs only if not already covered. Do not create a parallel set of repeated rules.]
+[Add other dependencies, permissions, or inputs/outputs only if not already covered. For lists, forms, or async calls explicitly cover empty states, load/processing failures, unauthorized access, and exception rollback (`SEM-1`); for AI/automation explicitly separate deterministic hard rules, model steps, and uncertainty/failure takeover (`SEM-4`). Do not create a parallel set of repeated rules.]
 
 ## Project baseline and relevant impacts
 
@@ -58,4 +58,4 @@ Sources: [materials actually read, versions, dates, locations]. Project baseline
 |---|---|---|---|---|
 | Q-01 | [Specific gap] | [Rule, implementation, or acceptance impact] | [Smallest decision needed] | [Actual owner, otherwise unassigned] / pending |
 
-Retain resolved rows and their IDs. Omit an empty table only after checking conditions, failure semantics, data scope, and baseline completeness.
+Retain resolved rows and their IDs. Any `待确认 / TBD / 暂定` mention in body text must attach a responsible owner or decision gate before formal review (`SEM-5`). Omit an empty table only after checking conditions, failure semantics, data scope, and baseline completeness.

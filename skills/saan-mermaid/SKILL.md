@@ -3,7 +3,7 @@ name: "saan-mermaid"
 description: "Draw diagrams as Mermaid code for Markdown, READMEs, and design docs, and review business processes against an independent control list. Use for Mermaid requests, process reviews, and sequence, state, or Gantt diagrams. Triggers on: Mermaid, mermaid code, diagram in Markdown, README diagram, sequence diagram, state diagram, state machine, Gantt chart, process review, control review, 用 Mermaid 画, 时序图, 状态图, 状态机, 甘特图, 流程审查, 流程评审."
 metadata:
   author: "Yishan"
-  version: "1.2.3"
+  version: "1.3.0"
 ---
 
 # Saan Mermaid
@@ -26,9 +26,10 @@ If `saan-diagram` is not available, say what Mermaid cannot do and offer the clo
 
 ## Project handoff
 
-Respect the requested format and existing paths. For new shared projects use `05-mermaid/<slug>.mmd` and `review.md`, plus `controls.txt` when applicable. Inline work can use the surrounding text. No peer skill or `.saan/` index is required.
+Respect the requested format and existing paths, ensuring diagram filenames and output `<slug>` match `^[a-z0-9][a-z0-9-]*$` (`SEC-2`: no `..`, slashes, spaces, or HTML special characters). For new shared projects use `05-mermaid/<slug>.mmd` and `review.md`, plus `controls.txt` when applicable. Inline work can use the surrounding text. No peer skill or `.saan/` index is required.
 
-- Map nodes, transitions and controls to the supplied PRD or graph and original `FR-*` / `AC-NN` IDs in the review. Put references on separate `#` comment lines in controls, outside matched labels. Preserve confirmed wording verbatim. Account for inherited `Q-NN` by ID, including prerequisites, omitted branches and reasons. Keep undecided paths out of the graph.
+- Map nodes, transitions and controls to the supplied PRD or graph and original `FR-*` / `AC-NN` IDs in the review. Put references on separate `#` comment lines in controls, outside matched labels. Preserve confirmed wording verbatim. Account for inherited `Q-NN` by ID, including prerequisites, omitted branches and reasons. Keep undecided paths out of the graph. In `review.md`, attach a responsible owner or decision gate (`Q-NN`) to any `待确认 / TBD / 暂定` item (`SEM-5`).
+- In sequence, state, and approval/control flows (`SEM-1`), preserve failure, rejection, permission-denied, and rollback paths alongside the happy path. When drawing AI/automated steps (`classDef ai`, `SEM-4`), make deterministic hard-rule steps, model steps, and uncertainty/failure fallback takeover explicit (or flag missing fallbacks as open questions).
 - Link findings to existing questions first. Check the project ledger before adding a new Q above the highest number including closed rows. Report collisions. For an approved Q resolution use the PRD diff to update only affected paths, sourced controls and review entries. Retain the decision ID and recheck the whole process. Never change the PRD to clear a finding.
 
 ## Write the control list first
@@ -133,7 +134,7 @@ classDef external fill:#8FB0FF,stroke:#8FB0FF,color:#1F2329
 classDef ai fill:#FDEBD8,stroke:#F5C99B,color:#1F2329
 ```
 
-Use `core` on at most three nodes. Do not use other class names, other colors, `style`, or `linkStyle`. The colors match `saan-diagram`, and the dark theme has its own role colors (`--theme-block saan-dark`). Do not add `%%{init}%%` directives; put settings in the frontmatter.
+Use `core` on at most three nodes. Do not use other class names, other colors, `style`, or `linkStyle`. Colors must use `#rgb`/`#rrggbb` role values only—no quotes, angle brackets, semicolons, or `url()` (`SEC-1`)—and diagrams must never include `click ... "javascript:..."` / `click ... call` or inline HTML `on*=` attributes (`SEC-4`). The colors match `saan-diagram`, and the dark theme has its own role colors (`--theme-block saan-dark`). Do not add `%%{init}%%` directives; put settings in the frontmatter.
 
 ## Syntax that commonly breaks
 

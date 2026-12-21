@@ -33,6 +33,31 @@ TAG = re.compile(r"<[^>]+>")
 CLASS_ATTR = re.compile(r"""\bclass\s*=\s*\\?["']([^"'\\]*)\\?["']""")
 CONFIRM_TEXT = re.compile(r"""confirm\s*:\s*\{\s*text\s*:\s*["']([^"']*)["']""")
 RAW_COLOR = re.compile(r"""(?:color|background|border|fill|stroke|outline)[\w-]*\s*:\s*[^;"'<>]*?(?:#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\()""")
+UNESCAPED_TPL_HTML = re.compile(r"""`[^`]*?<[a-zA-Z][^`]*?\$\{\s*(?!(?:c\.esc|Proto\.esc|esc)\s*\()[^}]+\}[^`]*?`""", re.S)
+UNESCAPED_INNER_HTML = re.compile(r"""\.innerHTML\s*[+]?=""")
+SURFACE_UI_RE = re.compile(r"""<table\b|p-table|<form\b|<input\b|<select\b|<textarea\b|Proto\.action\s*\(""")
+EMPTY_UI_RE = re.compile(r"""\bp-empty\b|!\s*[\w.]+\.length\b|\.length\s*===?\s*0\b|暂无|无数据|空状态""")
+ERROR_UI_RE = re.compile(r"""\bkind\s*:\s*["']error["']|\bp-error\b|加载失败|请求失败|失败|拒绝""")
+PERM_UI_RE = re.compile(r"""\bc\.role\b|\broles\s*:\s*\[|data-disabled-reason|\bdisabled\b|无权|权限""")
+FALLBACK_UI_RE = re.compile(r"""\breturn\s+c\.flash\s*\(|data-p-close|\bc\.close\s*\(|\bp-pending\b|data-go\s*=|返回|取消""")
+VAGUE_METRIC_RE = re.compile(
+    r"""提升(?:用户)?体验|优化(?:用户)?体验|改善(?:用户)?体验|更好的(?:用户)?体验|更(?:加)?流畅|丝滑|优化效率|提升效率|提高效率|更高效|大幅提升|显著提升"""
+    r"""|\b(?:improve|optimize|better)\s+(?:user\s+)?(?:experience|efficiency)\b|\bmore\s+seamless\b""",
+    re.I,
+)
+METRIC_EXEMPT_RE = re.compile(r"""\d|待确认|\bO?Q-\d+\b|缺少基线|未设指标|不设指标""", re.I)
+AI_DOC_RE = re.compile(
+    r"""\bAI\b|\bLLM\b|大模型|模型(?:推理|输出|生成|判断|识别|预测|调用|兜底)|智能(?:体|推荐|识别|审核|分类|提取|生成|助手|问答)|置信度|自动化决策""",
+)
+AI_RULE_BOUNDARY_RE = re.compile(r"""硬规则|确定性|规则引擎|校验规则|前置校验|后置校验|白名单|黑名单|阈值|deterministic|hard\s+rule""", re.I)
+AI_MODEL_BOUNDARY_RE = re.compile(r"""模型(?:负责|处理|生成|识别|判断|推理|提取)|交(?:由)?模型|(?:AI|LLM)\s*(?:负责|处理|生成|识别)|model\s+(?:handles|generates|classifies|predicts|extracts)""", re.I)
+AI_FALLBACK_BOUNDARY_RE = re.compile(r"""兜底|接管|人工(?:复核|介入|审核|确认|接管|处理)|降级|回退|置信度低于|不确定时|模型失败|超时回退|fallback|human(?:-in-the-loop|\s+review|\s+takeover)""", re.I)
+OPEN_MARKER_RE = re.compile(r"""待确认|\bTBD\b|暂定""", re.I)
+STRICT_OPEN_MARKER_RE = re.compile(r"""\bTBD\b|暂定""", re.I)
+OWNER_OR_GATE_RE = re.compile(
+    r"""\bO?Q-\d+\b|data-open|\bopen\s*:|负责人|责任人|owner|@[A-Za-z0-9_\u4e00-\u9fff]+|由.{1,12}(?:确认|拍板|决定|负责)|评审(?:会|前)|立项前|发版前|上线前|排期前|\d{4}-\d{2}""",
+    re.I,
+)
 COMMENT_BLOCK = re.compile(r"/\*.*?\*/", re.S)
 COMMENT_LINE = re.compile(r"(?:^|(?<=[\s;]))(?<!:)//.*$", re.M)
 KIND_OF_ATTR = {"open": "open", "rule": "rule"}
@@ -251,11 +276,109 @@ def check_parts(p, all_themes=None, previous=None):
         for n, line in enumerate(src.splitlines(), 1):
             if EXTERNAL.search(line):
                 add("error", "B1", f"{rel}:{n}", "原型不能请求外部资源或网络：资源要内联，数据写进场景")
+
+    # SEC-2: validate manifest file slugs and role/scenario/page IDs
+    for field_name in ("source", "rules", "scenarios", "worst_case", "trace", "design"):
+        if m.get(field_name):
+            try:
+                B.validate_rel_slug_path(m[field_name], f"manifest.{field_name}")
+            except B.BuildError as e:
+                add("error", "SEC-2", "manifest.json", str(e))
+    for rel in m.get("pages", []):
+        try:
+            B.validate_rel_slug_path(rel, "manifest.pages")
+        except B.BuildError as e:
+            add("error", "SEC-2", "manifest.json", str(e))
+    for r in m.get("roles", []):
+        rid = r.get("id", "")
+        if not isinstance(rid, str) or not B.SLUG_RE.fullmatch(rid.replace("_", "-")):
+            add("error", "SEC-2", "manifest.json", f"角色 id '{rid}' 含非法字符，禁止 ..、斜杠、空格及 HTML 特殊字符")
+    for s in p["scenarios"]:
+        sid = s.get("id", "")
+        if not isinstance(sid, str) or not B.SLUG_RE.fullmatch(sid.replace("_", "-")):
+            add("error", "SEC-2", m["scenarios"], f"场景 id '{sid}' 含非法字符，禁止 ..、斜杠、空格及 HTML 特殊字符")
+
+    # SEC-3: dynamic HTML interpolation in page templates must pass through c.esc(...)
+    for rel, src in pages:
+        for match in UNESCAPED_TPL_HTML.finditer(src):
+            line = src.count("\n", 0, match.start()) + 1
+            add("error", "SEC-3", f"{rel}:{line}", "HTML 模板字符串拼入动态字段必须经过 c.esc(...) 转义，禁止未转义直接拼接")
+        for n, line in enumerate(src.splitlines(), 1):
+            if UNESCAPED_INNER_HTML.search(line):
+                add("error", "SEC-3", f"{rel}:{n}", "禁止在页面代码中直接写入 innerHTML，应返回经 c.esc(...) 转义的模板")
+
+    # SEC-4: dangerous protocols, inline event handlers, and unwhitelisted external scripts
+    for where, msg in B.sec4_problems(p):
+        add("error", "SEC-4", where, msg)
+
+    # SEM-1: list/form/async prototypes must cover non-happy-path states (not Happy-Path-only)
+    combined_ui = "\n".join(src for _, src in pages)
+    combined_all = combined_ui + "\n" + strip_comments(p["rules"])
+    if SURFACE_UI_RE.search(combined_ui):
+        has_empty = bool(EMPTY_UI_RE.search(combined_all))
+        has_error = bool(ERROR_UI_RE.search(combined_all))
+        has_perm = bool(PERM_UI_RE.search(combined_all)) or len(m.get("roles", [])) > 1 and "roles" in combined_ui
+        has_fallback = bool(FALLBACK_UI_RE.search(combined_all))
+        covered_dims = sum((has_empty, has_error, has_perm, has_fallback))
+        if not has_error or covered_dims < 2:
+            add("error", "SEM-1", "pages", "涉及列表、表单或交互动作的原型不能只交顺畅流程（Happy Path），须显式覆盖空状态、失败提示、无权限或异常回退场景")
+
+    # SEM-2: vague qualitative claims without measurable indicators
+    src_fence = ""
+    for n, raw_line in enumerate(p["source"].splitlines(), 1):
+        st_line = raw_line.strip()
+        f_m = re.match(r"`{3,}|~{3,}", st_line)
+        if src_fence:
+            if st_line.startswith(src_fence):
+                src_fence = ""
+            continue
+        if f_m:
+            src_fence = f_m.group(0)
+            continue
+        if VAGUE_METRIC_RE.search(st_line) and not METRIC_EXEMPT_RE.search(st_line):
+            add("error", "SEM-2", f"{m['source']}:{n}", "命中“提升体验 / 更流畅 / 优化效率”等模糊表述且无量化指标或待确认编号")
+
+    # SEM-4: AI / automation boundary warning
+    if AI_DOC_RE.search(p["source"]):
+        full_doc = p["source"] + "\n" + p["trace"] + "\n" + combined_all
+        missing_ai = []
+        if not AI_RULE_BOUNDARY_RE.search(full_doc):
+            missing_ai.append("哪些步走硬规则")
+        if not AI_MODEL_BOUNDARY_RE.search(full_doc):
+            missing_ai.append("哪些步交模型")
+        if not AI_FALLBACK_BOUNDARY_RE.search(full_doc):
+            missing_ai.append("模型不确定或失败时谁接管兜底")
+        if missing_ai:
+            add("note", "SEM-4", m["source"], f"涉及 AI/自动化的规格与原型需回答三件事，当前缺少：{'、'.join(missing_ai)}")
+
+    # SEM-5: open question tracking warning (待确认 / TBD / 暂定 must attach owner or decision gate)
+    for rel, src in pages:
+        for n, line in enumerate(src.splitlines(), 1):
+            if OPEN_MARKER_RE.search(line) and not OWNER_OR_GATE_RE.search(line):
+                add("note", "SEM-5", f"{rel}:{n}", "原型正文出现“待确认 / TBD / 暂定”但未绑定 data-open 决策编号或责任人，不允许进入正式评审")
+    for n, line in enumerate(p["source"].splitlines(), 1):
+        st_line = line.strip()
+        if not st_line or st_line.startswith("#"):
+            continue
+        if STRICT_OPEN_MARKER_RE.search(st_line) and not OWNER_OR_GATE_RE.search(st_line):
+            add("note", "SEM-5", f"{m['source']}:{n}", "来源正文出现“TBD / 暂定”但未附带责任人或决策节点，不允许进入正式评审")
+        elif "待确认" in st_line and not idx["open"] and not idx.get("resolved") and not OWNER_OR_GATE_RE.search(st_line):
+            add("note", "SEM-5", f"{m['source']}:{n}", "来源正文出现“待确认”但未挂账到责任人或决策节点，不允许进入正式评审")
+
     theme_set = all_themes if all_themes is not None else B.themes_for(p)
     for name, t in theme_set.items():
         where = f"design.json themes/{name}" if p.get("design") else f"themes/{name}.json"
-        for msg in contrast.problems(t):
-            add("error", "B2", where, msg)
+        bad_color = False
+        for k, v in t.items():
+            if k == "label":
+                continue
+            valid = B.SIZE_TOKEN_RE.fullmatch(v) if k in ("radius", "font_size") else B.HEX_COLOR_RE.fullmatch(v)
+            if not isinstance(v, str) or B.FORBIDDEN_STYLE_RE.search(v) or not valid:
+                add("error", "SEC-1", where, f"主题令牌 {k} 只允许受控数值或 #rgb/#rrggbb 色值，禁止引号、尖括号、分号与 url()")
+                bad_color = True
+        if not bad_color:
+            for msg in contrast.problems(t):
+                add("error", "B2", where, msg)
     if p.get("design"):
         out += design_checks(p)
     return out
@@ -270,7 +393,8 @@ def check(manifest_path, previous=None):
             path = previous
             baseline = B.load(path)
     except (B.BuildError, OSError, json.JSONDecodeError) as e:
-        return [("error", "M1", str(path), str(e))]
+        code = getattr(e, "code", None) or "M1"
+        return [("error", code, str(path), str(e))]
     return check_parts(parts, previous=baseline)
 
 
@@ -310,6 +434,13 @@ MUTATIONS = [
     ("N1", "验收场景未覆盖", lambda p: p.update(scenarios=p["scenarios"][:1])),
     ("N2", "动态拼出的标注编号", lambda p: _page(p, lambda s: s.replace('data-open="Q-01"', 'data-open="${q}"'))),
     ("N3", "最坏情况数据过于干净或行数太少", lambda p: p.update(worst_case={"data": {"devices": [{"id": "d1", "name": "投影仪", "status": "可借"}]}})),
+    ("SEC-2", "manifest 路径或 slug 含非法字符", lambda p: p["manifest"].update(pages=["../bad page.js"])),
+    ("SEC-3", "HTML 模板拼入未转义动态字段", lambda p: _page(p, lambda s: s + "\nvar raw = `<div>${d.name}</div>`;\n")),
+    ("SEC-4", "链接或交互含 javascript: 协议或内联事件", lambda p: _page(p, lambda s: s + '\nvar a = \'<a href="javascript:alert(1)" onclick="x()">x</a>\';\n')),
+    ("SEM-1", "列表/表单原型只有顺畅流程（缺异常/空状态）", lambda p: (p.update(rules=""), _page(p, lambda _: 'Proto.page("devices", {label: "设备", render: function(c){ return "<table class=\\"p-table\\"><tr><td>可借 已借出</td></tr></table>"; }});'))),
+    ("SEM-2", "出现模糊体验/效率表述且无量化指标", lambda p: p.update(source=p["source"] + "\n本次改版旨在提升体验，让流程更流畅并优化效率。\n")),
+    ("SEM-4", "涉及 AI 但缺少硬规则/模型/兜底边界", lambda p: p.update(source=p["source"] + "\n系统引入 AI 大模型智能识别归还照片。\n")),
+    ("SEM-5", "出现待确认/TBD/暂定但未挂账到责任人或决策节点", lambda p: _page(p, lambda s: s + '\nvar tbd = "<p>超期罚款规则 TBD</p>";\n')),
 ]
 
 
@@ -327,7 +458,11 @@ DESIGN_MUTATIONS = [
     ("D4", "页面写死颜色", lambda p: _page(p, lambda s: s + '\nvar t = \'<p style="color: #ff0000">x</p>\';\n')),
 ]
 THEME_MUTATION = ("B2", "主题文字对比度不足")
-ALL_CODES = {"T1", "T2", "T3", "T4", "S1", "S3", "S4", "C1", "C2", "W1", "W2", "W3", "W4", "B1", "B2", "N1", "N2", "N3", "M1", "D1", "D2", "D3", "D4"}
+ALL_CODES = {
+    "T1", "T2", "T3", "T4", "S1", "S3", "S4", "C1", "C2", "W1", "W2", "W3", "W4",
+    "B1", "B2", "N1", "N2", "N3", "M1", "D1", "D2", "D3", "D4",
+    "SEC-1", "SEC-2", "SEC-3", "SEC-4", "SEM-1", "SEM-2", "SEM-4", "SEM-5",
+}
 
 
 def selftest():
@@ -373,6 +508,13 @@ def selftest():
     else:
         bad += 1
         print(f"  MISSED    B2  {THEME_MUTATION[1]}")
+    injected_theme = {"x": dict(B.themes()["neutral"], text='#000;background:url("x")')}
+    if any(c == "SEC-1" for _, c, _, _ in check_parts(copy.deepcopy(base), injected_theme)):
+        covered.add("SEC-1")
+        print("  DETECTED  SEC-1 主题颜色含非法样式或 url() 注入")
+    else:
+        bad += 1
+        print("  MISSED    SEC-1 主题颜色含非法样式或 url() 注入")
     with tempfile.TemporaryDirectory() as td:
         (Path(td) / "manifest.json").write_text('{"title": "x"}', encoding="utf-8")
         if any(c == "M1" for _, c, _, _ in check(Path(td) / "manifest.json")):

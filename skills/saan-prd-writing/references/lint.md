@@ -22,6 +22,9 @@ python3 scripts/check_prd.py --selftest
 | ID2 | Must fix | Rule in an explicit acceptance link column has no recognized definition | Check the ID and any external baseline. |
 | AC1 | Must fix | Recognized acceptance result cell is empty or a dash | Supply an observable result based on an approved rule. |
 | Q1 | Must fix | An upstream question lacks a local row or recognized definition | Restore its original ID and decision history. Verify scope first. |
+| SEC-2 | Must fix | Spec filename or output slug violates `^[a-z0-9][a-z0-9-]*$` or contains `..`, slashes, spaces, or HTML special chars | Rename the file/slug to lowercase ASCII letters, digits, and hyphens. |
+| SEM-1 | Must fix | List, form, or async workflow defines only Happy Path without empty, failure, unauthorized, or rollback scenarios | Define applicable empty, load/processing failure, no-permission, and rollback/preservation rules (or register unconfirmed branches as `Q-NN`). |
+| SEM-2 | Must fix | Unquantified improvement claim (`提升体验` / `更流畅` / `优化效率`) or core objective without a measurable metric | Attach a measurable metric (latency, accuracy, error rate, manual intervention rate, etc.) or record missing baselines under `Q-NN`. |
 | REF1 | Finding | Unresolved standard ID elsewhere in the document | Check the first occurrence and any external reference or unsupported format. |
 | Q2 | Finding | A previously closed question no longer has an explicit closed status | Check whether reopening was authorized. |
 | Q3 | Finding | A tentative interpretation and an open question appear on the same line | Compare the actual rule and test outcomes with the unresolved alternatives. |
@@ -31,6 +34,8 @@ python3 scripts/check_prd.py --selftest
 | AC3 | Advice | No direct acceptance link to a rule | Inspect indirect coverage. Some explicitly undecided rows linked to questions are excluded. |
 | AC4 | Advice | No recognizable rule reference for an acceptance case | Cite the rule or explain how the external baseline applies. |
 | DOC1 | Advice | Missing recognized rule or acceptance definitions, or an unreadable numbering scheme upstream | Report partial coverage and review manually. |
+| SEM-4 | Advice | AI / automation workflow omits hard-rule scope, model scope, or uncertainty/failure takeover | Specify which steps run deterministic hard rules, which steps delegate to the model, and who/what takes over on low confidence or failure. |
+| SEM-5 | Advice | Body text contains `待确认` / `TBD` / `暂定` without an owner or decision node | Attach a responsible owner or `Q-NN` / milestone decision gate; unledgered items cannot enter formal review. |
 
 ## Recognition limits
 

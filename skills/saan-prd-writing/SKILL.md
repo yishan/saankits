@@ -3,7 +3,7 @@ name: saan-prd-writing
 description: "Write, revise or review implementation-facing PRDs and requirements specifications from business requirements, research, existing documents, and prototypes. Use for full specifications or scoped feature changes that need concrete rules, fields, state effects, acceptance scenarios, and unresolved decisions. Triggers on: PRD, requirements spec, product requirements, functional spec, feature change, change spec, acceptance scenarios, field definitions, state transitions, revise a PRD, review a PRD, 需求评审, PRD 语义审查, 写需求, 需求文档, 产品需求文档, 需求规格说明书, 功能需求, 需求变更, 变更说明, 验收标准, 字段说明, 状态流转."
 metadata:
   author: Yishan
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # Saan PRD Writing
@@ -31,7 +31,7 @@ For `.rp` files, exported prototypes, partial text extractions, or missing proje
 
 ## Project handoff
 
-Use the requested path or existing layout. Default to `03-prd/` for new shared projects. Work directly from files without peer skills or a `.saan/` index.
+Use the requested path or existing layout, ensuring spec filenames and output `<slug>` match `^[a-z0-9][a-z0-9-]*$` (`SEC-2`: no `..`, slashes, spaces, or HTML special characters; localized suffixes `.zh-CN.md` / `.en.md` are allowed). Default to `03-prd/` for new shared projects. Work directly from files without peer skills or a `.saan/` index.
 
 - Check discovery notes (`D-NN`) against the cited original sources (`S-NN`). Retain `X-NN` as current behavior and `I-NN` as attributed inference pending review. If originals are unavailable, disclose the gap. A draft can contain confirmed decisions. Preserve their scope and literal wording, including prototype `confirmed_text`, separately from proposals.
 - Inventory existing IDs before editing. Reuse the project's identifiers, including legacy IDs. For new rules use `FR-01` or `FR-C08` style IDs and link each `AC-NN` scenario to its rules. Preserve every upstream question, including prerequisites and deferred items. Flag collisions with both sources. Append new gaps above the highest project `Q-NN`, counting closed rows too. Never fill a gap with a default.
@@ -67,7 +67,10 @@ Place general descriptions and data/interaction details within these sections. D
 
 ## Express the actual behavior
 
-- **Name the changed object and action.** “When…, the system shall…” or “当……时，系统应……” works for a numbered rule. Replace vague improvement claims with observable behavior.
+- **Name the changed object and action.** “When…, the system shall…” or “当……时，系统应……” works for a numbered rule. Replace vague improvement claims (`提升体验` / `更流畅` / `优化效率`) with observable behavior and at least one measurable acceptance metric (latency, accuracy, error rate, manual intervention rate, etc.; when source baselines are absent, log an explicit `Q-NN` rather than leaving unquantified slogans, `SEM-2`).
+- **Cover non-happy-path states (`SEM-1`).** Whenever a PRD involves lists, forms, or async calls, explicitly define key scenarios across empty state, load/processing failure, no-permission rejection, and exception rollback/state preservation—never deliver Happy Path alone.
+- **Define AI and deterministic boundaries (`SEM-4`).** Any feature involving AI or model-driven automation must explicitly answer three things: which steps execute deterministic hard rules, which steps are delegated to the model, and who/what takes over as fallback when the model is uncertain or fails.
+- **Ledger every open item (`SEM-5`).** Whenever body text contains `待确认`, `TBD`, or `暂定`, attach a responsible owner or decision node (`Q-NN` ledger entry or review milestone); unattributed items warn that the document cannot enter formal review.
 - **Name the role, surface, and data scope.** Do not assume identical permissions across roles. Hidden, disabled, and rejected operations differ. Include enforcement beyond the interface only when supported or explicitly marked as a recommendation.
 - **Give supported field constraints.** Source, default, requiredness, format, unit, precision, range, uniqueness, dependencies, validation timing, and failure result matter where applicable. Unknown limits stay unknown.
 - **Make object lifecycles explicit.** Never leave a state machine implicit across scattered function rules or unstated combinations of flags and timestamps. For any stateful business object, list all confirmed states (marking initial and terminal states) and define transitions in one place as `current state × trigger/actor/condition → target state`. Specify what happens when an action is attempted from other states (rejected or no-op) and whether validation failure, cancellation, or processing error preserves the current state. If the source leaves a state, rollback target, or reverse transition unspecified, record it as an open decision rather than inventing one.

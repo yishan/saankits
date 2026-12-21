@@ -3,7 +3,7 @@ name: saan-inquiry
 description: "Think through an unclear problem, challenge a proposed solution or compare choices in dialogue. Find what would change the decision and choose the next useful check. Prefer saan-xray for inspecting an existing system, saan-discovery for customer interviews or synthesis, and saan-prd-writing for a PRD. Skip the interview for clear execution or editing tasks. Triggers on: help me think, thinking partner, think this through, challenge my plan, what am I missing, blind spots, why is this happening, should I, hard decision, 帮我想想, 挑战我的思路, 理一理思路, 问题澄清, 追问, 盲点探索, 系统思考, 决策梳理, 我该怎么选, 哪里不对."
 metadata:
   author: Yishan
-  version: "0.2.1"
+  version: "0.3.0"
 ---
 
 # Saan Inquiry
@@ -49,8 +49,9 @@ Choose a relevant lens when it changes the user's understanding:
 
 - **Framing:** Is the stated problem a symptom, an assumed solution, or a mismatch in goals? What would improve if it were resolved?
 - **People and system:** Who experiences the effect, who controls the next step, and who bears the cost? Could a local improvement move the problem elsewhere?
-- **Alternatives and exceptions:** What else explains the observations? When does the problem not occur? What happens with the current workaround or no change?
-- **Time and evidence:** Are delays, selection effects, changing conditions, or measurement choices obscuring the result? What observation would weaken the preferred explanation?
+- **Alternatives and exceptions:** What else explains the observations? When does the problem not occur? What happens with the current workaround or no change? On plans involving lists, forms, or async flows, challenge Happy-Path-only designs by probing empty states, load/processing failures, unauthorized access, and exception rollback (`SEM-1`).
+- **Time and evidence:** Are delays, selection effects, changing conditions, or measurement choices obscuring the result? What observation would weaken the preferred explanation? Replace vague improvement slogans (`提升体验 / 更流畅 / 优化效率`) with at least one measurable signal (latency, accuracy, error rate, manual intervention rate, etc.) or keep the missing baseline explicitly open (`SEM-2`).
+- **AI and deterministic boundaries (when relevant):** For AI or automated proposals, press on three questions (`SEM-4`): which steps must stay deterministic hard rules, which steps go to the model, and who/what takes over when the model is uncertain or fails.
 - **Tradeoffs and constraints:** Which limit is fixed, which is assumed, and what is reversible? Could the user reasonably prefer a different outcome?
 
 These are optional lenses, not required coverage. Raise the most consequential plausible omission, not an exhaustive list of hypothetical risks. Frame it as a possibility with a reason, not a newly discovered fact. Challenge an assumption respectfully, including your own earlier framing. Do not turn disagreement into a demand that the user accept your preferred values or solution.
@@ -82,7 +83,7 @@ When another check is needed, pass along the question in the user's words, its e
 
 Save a short note only when requested or part of the task. Include agreed decisions, proposed actions and review conditions in the user's chosen location.
 
-For a saved project handoff, use `01-inquiry/` only as a default in a new shared workspace. Keep source references (`S-NN`), exact confirmed wording and the original question IDs and status. Check the project notes before assigning a new `Q-NN` above the highest number, including closed items. Flag collisions instead of renumbering. A tentative judgment leaves the question open. Ordinary dialogue needs no files, peer skills or `.saan/` index.
+For a saved project handoff, use `01-inquiry/<slug>.md` with `<slug>` matching `^[a-z0-9][a-z0-9-]*$` (`SEC-2`: no `..`, slashes, spaces, or HTML special characters) only as a default in a new shared workspace. Keep source references (`S-NN`), exact confirmed wording and the original question IDs and status. Check the project notes before assigning a new `Q-NN` above the highest number, including closed items. Flag collisions instead of renumbering. A tentative judgment leaves the question open; attach a responsible owner or decision/review gate to any `待确认 / TBD / 暂定` item before treating a note as review-ready (`SEM-5`). Ordinary dialogue needs no files, peer skills or `.saan/` index.
 
 ## Examples and quality check
 

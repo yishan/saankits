@@ -24,6 +24,29 @@ GANTT_KEYS = ("dateFormat", "axisFormat", "title", "section", "excludes", "inclu
               "weekday", "weekend", "displayMode", "inclusiveEndDates", "topAxis", "accTitle", "accDescr")
 FLOWLIKE = ("flowchart", "graph", "swimlane-beta")
 THEMED = FLOWLIKE + ("sequenceDiagram", "stateDiagram", "stateDiagram-v2", "erDiagram")
+SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+FORBIDDEN_STYLE_RE = re.compile(r"""["'<>]|;|url\s*\(""", re.I)
+HEX_COLOR_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
+DANGEROUS_CLICK_RE = re.compile(
+    r"""^\s*click\b.*?(?:(?:j\s*a\s*v\s*a\s*s\s*c\s*r\s*i\s*p\s*t|v\s*b\s*s\s*c\s*r\s*i\s*p\s*t)\s*:|data\s*:\s*text/html|\bcall\s+)""",
+    re.I,
+)
+INLINE_EVENT_RE = re.compile(r"""<[^>\n]*?\bon[a-z]{2,}\s*=""", re.I)
+
+
+def validate_file_slug(path_str):
+    p = Path(str(path_str))
+    if ".." in p.parts:
+        return f"路径 '{path_str}' 禁止包含 '..'"
+    name = p.name
+    if not name or re.search(r"""[\s<>"'&;/\\]""", name):
+        return f"文件名 '{name}' 禁止包含斜杠、空格及 HTML 特殊字符"
+    stem = re.sub(r"(?:\.(?:zh-CN|en))?\.(?:mmd|svg|md|markdown)$", "", name, flags=re.I)
+    if stem == name:
+        stem = p.stem
+    if not SLUG_RE.fullmatch(stem):
+        return f"文件名与 slug '{stem}' 必须匹配 ^[a-z0-9][a-z0-9-]*$"
+    return None
 
 # Mermaid release that added each diagram header. Source: mermaid-pro src/diagram-types.json (built from mermaid@12.1.0).
 SINCE = {
@@ -164,6 +187,7 @@ class D:
         self.tasks, self.task_refs, self.today_off = {}, [], False
         self.entities, self.related = {}, set()
         self.text = text
+        self.sec_issues = []
         self.parse(text)
 
     def at(self, n):
@@ -206,6 +230,8 @@ class D:
         for i, raw in enumerate(text.splitlines()[skip:], start=skip + 1):
             ln = self.at(i)
             line = raw.strip()
+            if DANGEROUS_CLICK_RE.search(line) or INLINE_EVENT_RE.search(line):
+                self.sec_issues.append(issue("error", "SEC-4", "禁止在 Mermaid 中使用 javascript: 协议、click call 回调或内联事件", self.name, ln))
             if line.startswith("%%{"):
                 self.init_line = self.init_line or ln
                 continue
@@ -346,6 +372,11 @@ class D:
             if len(p) == 3:
                 self.classdefs[p[1]] = dict(x.split(":", 1) for x in p[2].split(",") if ":" in x)
                 self.classdef_line[p[1]] = ln
+                for prop_k, prop_v in self.classdefs[p[1]].items():
+                    pk = prop_k.strip().lower()
+                    pv = prop_v.strip()
+                    if pk in ("fill", "stroke", "color") and (FORBIDDEN_STYLE_RE.search(pv) or not HEX_COLOR_RE.fullmatch(pv)):
+                        self.sec_issues.append(issue("error", "SEC-1", f"classDef {p[1]} 的 {pk} 只允许 #rgb/#rrggbb，禁止引号、尖括号、分号与 url()", self.name, ln))
             return
         if line.startswith("class "):
             p = line.split()
@@ -355,6 +386,8 @@ class D:
             return
         if line.startswith(("style ", "linkStyle ")):
             self.custom_style = self.custom_style or ln
+            if FORBIDDEN_STYLE_RE.search(line):
+                self.sec_issues.append(issue("error", "SEC-1", "style/linkStyle 禁止包含引号、尖括号、分号或 url()", self.name, ln))
             return
         m = re.match(r"([^\s@]+)@\{", line)
         if m and m.group(1) in self.edge_ids:
@@ -465,7 +498,7 @@ def check_target(d, out, target):
 
 
 def check(d, theme=None, target=None):
-    out = list(d.issues)
+    out = list(d.issues) + list(d.sec_issues)
     E = lambda code, msg, line: out.append(issue("error", code, msg, d.name, line))
     W = lambda code, msg, line: out.append(issue("warning", code, msg, d.name, line))
     finds = []
@@ -910,6 +943,8 @@ TESTS = [
     ("GT2", GANTT + "  设计 :a1, after a2, 3d\n  开发 :a2, after a1, 5d\n", None),
     ("GT3", GANTT.replace("  todayMarker off\n", "") + "  设计 :a1, 2026-01-01, 3d\n", None),
     ("ER1", FM + "erDiagram\n  CUSTOMER ||--o{ ORDER : places\n  INVOICE {\n    string id\n  }\n", None),
+    ("SEC-1", GOOD + '  classDef core fill:#E2EBFF;url(x),stroke:#2B5FD8,color:#1F2329\n', CTL),
+    ("SEC-4", GOOD + '  click apply "javascript:alert(1)"\n', CTL),
 ]
 TARGET_TESTS = [
     (GOOD, "11.13.0", True), (GOOD, "11.16.0", False),
@@ -984,6 +1019,8 @@ def selftest():
         bad.append(f"重叠 SVG 应报 G1 和 G2，实际 {got}")
     if svg_width('<svg viewBox="4 4 1800.5 200">') != 1800.5:
         bad.append("SVG 宽度读取有误")
+    if not validate_file_slug("../Bad File <x>.mmd") or validate_file_slug("flow-approval.mmd"):
+        bad.append("SEC-2 文件名与 slug 校验有误")
     for x in bad:
         print(x)
     print(f"SELFTEST {'PASS' if not bad else 'FAIL'}: {len(TESTS) + len(TARGET_TESTS)} 条改坏样例，{len(bad)} 个问题")
@@ -1035,6 +1072,9 @@ def main(argv=None):
             controls = fh.read()
     items, extra = [], []
     for p in args:
+        slug_err = validate_file_slug(p)
+        if slug_err:
+            extra.append(issue("error", "SEC-2", slug_err, p))
         with open(p, encoding="utf-8") as fh:
             body = fh.read()
         if p.endswith(".svg"):

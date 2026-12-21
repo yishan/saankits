@@ -132,6 +132,18 @@ FR-99
         self.assertEqual(codes(change), ["ID2"])
         self.assertEqual(codes(change, upstream={"external": "- FR-09: external rule"}), [])
 
+    def test_security_and_semantic_rules(self):
+        self.assertIn("SEC-2", codes(SAMPLE, filename="../Bad Name.md"))
+        happy_only = "# 草稿\n| 编号 | 条件 | 结果 |\n|---|---|---|\n| FR-01 | 打开审批列表 | 展示全部数据 |\n| AC-01 | FR-01 | 查看列表 | 显示列表 |\n"
+        self.assertIn("SEM-1", codes(happy_only))
+        self.assertIn("SEM-2", codes(SAMPLE + "\n目标：提升体验，让页面更流畅并优化效率。\n"))
+        self.assertNotIn("SEM-2", codes(SAMPLE + "\n目标：提升体验，首屏耗时 ≤ 500ms，报错率 < 0.5%。\n"))
+        self.assertIn("SEM-4", codes(SAMPLE + "\n引入 AI 大模型智能审核报销单。\n"))
+        complete_ai = SAMPLE + "\n引入 AI 大模型智能审核：金额与字段校验走硬规则，语义风险由模型负责识别，置信度低于 0.8 或模型失败时由财务人工复核兜底。\n"
+        self.assertNotIn("SEM-4", codes(complete_ai))
+        self.assertIn("SEM-5", codes(SAMPLE + "\n导出上限 TBD。\n"))
+        self.assertNotIn("SEM-5", codes(SAMPLE + "\n导出上限 TBD（负责人：行政主管，评审会前确认）。\n"))
+
 
 class Standalone(unittest.TestCase):
     def test_cli_and_exit_codes(self):

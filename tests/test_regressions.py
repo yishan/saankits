@@ -574,30 +574,33 @@ class SwimlaneBoundsTests(unittest.TestCase):
         self.assertEqual(nodes[2]["type"], "text_shape")
 
 
-class SlugSanitizationTests(unittest.TestCase):
-    def test_sanitize_slug_normalizes_and_falls_back(self):
-        cases = [
-            ("1-arch", "1-arch"),
-            ("my_diagram", "my_diagram"),
-            ("my.diagram", "my-diagram"),
-            ('diag" data-slug-marker="1', "diag-data-slug-marker-1"),
-            ("a<svg>b", "a-svg-b"),
-            ("...foo...bar...", "foo-bar"),
-            ("", "biz"),
-            (None, "biz"),
-            ("!!!", "biz"),
-            ("中文名", "biz"),
-        ]
-        for raw, expected in cases:
-            with self.subTest(raw=raw):
-                self.assertEqual(r.sanitize_slug(raw), expected)
+class SlugValidationTests(unittest.TestCase):
+    def test_valid_and_invalid_slugs_enforced_by_sec2(self):
+        for valid in ("1-arch", "approval-flow", "room-booking-swim", "biz", "a0"):
+            with self.subTest(valid=valid):
+                self.assertEqual(r.sanitize_slug(valid), valid)
+        for bad in (
+            "my_diagram",
+            "my.diagram",
+            "Upper-Case",
+            'diag" data-slug-marker="1',
+            "a<svg>b",
+            "../evil",
+            "foo/bar",
+            "has space",
+            "",
+            None,
+            "!!!",
+            "中文名",
+        ):
+            with self.subTest(bad=bad):
+                with self.assertRaisesRegex(SpecError, r"SEC-2"):
+                    r.sanitize_slug(bad)
 
-    def test_malicious_slug_is_sanitized_in_stages_and_scene_svg(self):
+    def test_malicious_slug_is_blocked_in_stages_and_scene_svg(self):
         bad_slug = 'diag" data-slug-marker="1'
-        _, stages_svg, *_ = r.build_spec(flow(), slug=bad_slug)
-        ET.fromstring(stages_svg)
-        self.assertNotIn('" data-slug-marker="1-title', stages_svg)
-        self.assertIn('id="diag-data-slug-marker-1-title"', stages_svg)
+        with self.assertRaisesRegex(SpecError, r"SEC-2"):
+            r.build_spec(flow(), slug=bad_slug)
 
         timeline_spec = {
             "layout": "timeline",
@@ -605,30 +608,25 @@ class SlugSanitizationTests(unittest.TestCase):
             "end": "2026-11",
             "milestones": [{"label": "Launch", "date": "2026-10-20", "status": "done"}],
         }
-        _, scene_out, *_ = r.build_spec(timeline_spec, slug=bad_slug)
-        ET.fromstring(scene_out)
-        self.assertNotIn('" data-slug-marker="1-title', scene_out)
-        self.assertIn('id="diag-data-slug-marker-1-title"', scene_out)
+        with self.assertRaisesRegex(SpecError, r"SEC-2"):
+            r.build_spec(timeline_spec, slug=bad_slug)
 
-    def test_cli_sanitizes_malicious_spec_filename_slug(self):
+    def test_cli_blocks_malicious_spec_filename_slug(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             source = root / 'diag" data-slug-marker="1.json'
-            html_out = root / "slug_case.html"
-            svg_out = root / "slug_case.svg"
+            html_out = root / "slug-case.html"
+            svg_out = root / "slug-case.svg"
             source.write_text(json.dumps(flow()), encoding="utf-8")
             proc = subprocess.run(
                 [sys.executable, str(SCRIPTS / "render.py"), str(source),
                  "-o", str(html_out), "--svg", str(svg_out)],
                 capture_output=True, text=True,
             )
-            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-            svg_text = svg_out.read_text(encoding="utf-8")
-            html_text = html_out.read_text(encoding="utf-8")
-            ET.fromstring(svg_text)
-            for content in (svg_text, html_text):
-                self.assertNotIn('" data-slug-marker="1-title', content)
-                self.assertIn('id="diag-data-slug-marker-1-title"', content)
+            self.assertEqual(proc.returncode, 3, proc.stdout + proc.stderr)
+            self.assertIn("SEC-2", proc.stdout)
+            self.assertFalse(svg_out.exists())
+            self.assertFalse(html_out.exists())
 
 
 if __name__ == "__main__":

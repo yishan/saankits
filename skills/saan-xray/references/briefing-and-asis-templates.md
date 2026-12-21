@@ -130,6 +130,8 @@ Use this structure when drilling into a specific module or feature so it can dro
 |---|---|---|---|---|---|
 | FR-ASIS-001 | [Role + action] | [Validation order & rule] | [Record created/updated or preserved on failure] | [Toast/inline error/redirect] | `[Observed-UI]` |
 
+   - Explicitly capture empty states, load/submission failures, permission denials, and rollback/state preservation on lists, forms, and async calls (`SEM-1`), plus deterministic hard rules vs. model steps vs. fallback takeover for AI/automated features (`SEM-4`).
+
 4. **Discrepancies & Open Questions:**
-   - [ID | disputed behavior and sources | affected decision | next read-only check or neutral question for the relevant role | status]
+   - [ID | disputed behavior and sources | affected decision | next read-only check or neutral question for the relevant role | owner / decision gate & status (`SEM-5`)]
 ```

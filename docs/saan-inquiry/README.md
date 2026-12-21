@@ -4,7 +4,7 @@
 
 Think through an unclear problem with an adaptive dialogue. Clarify the situation, examine possible explanations and overlooked perspectives, and reach a useful decision or next step. The [introduction](https://kits.yishan.app/inquiry/) includes English and Chinese.
 
-Skill version: **0.2.1**.
+Skill version: **0.3.0**.
 
 ## When to use it
 
@@ -80,6 +80,10 @@ saan-inquiry/
 ```
 
 ## Changes
+
+### v0.3.0
+
+Add shared filename slug (`SEC-2`) and product semantic review rules covering non-happy-path probing (`SEM-1`), measurable signals (`SEM-2`), AI/deterministic boundaries (`SEM-4`), and open-question attribution (`SEM-5`).
 
 ### v0.2.1
 

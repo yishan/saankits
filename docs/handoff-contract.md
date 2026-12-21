@@ -223,3 +223,18 @@ Resolving a `Q-xx` item in a workbench uses a **two-step commit** to keep local 
    - Self-contained, zero external network dependencies: project overview, rendered PRD, inline SVG/Mermaid diagrams, interactive prototype (sandboxed iframe), and open `Q-xx` review list. Includes `.wb.json` when available.
 2. **Dev Handoff Package (`exports/dev-handoff-<date>/`)**
    - Contains `HANDOFF.md` (locked `FR-xx`, `AC-xx`, remaining `Q-xx` risks/blockers), latest PRD, state diagrams/controls, and prototype `trace.md` + `rules.js` ready as context for engineers or coding agents.
+
+## 8. Shared Security & Product Semantic Lint Rules
+
+All Saan Kits skills share two lint layers:
+
+- **Security & Input Layer (all `error`, blocking on hit):**
+  - **`SEC-1` Color & Style Allowlist:** `saan-diagram` `fill`, `stroke`, `color` (`brand`/`system_color`) accept only `#rgb`/`#rrggbb` or predefined palette keys (`saan-mermaid` and `saan-prototype` theme colors accept `#rgb`/`#rrggbb`); quotes, angle brackets, semicolons, `url()`, and inline `style` are forbidden.
+  - **`SEC-2` Filename & Slug Validation:** All spec filenames and output slugs must match `^[a-z0-9][a-z0-9-]*$`, forbidding `..`, slashes, spaces, and HTML special characters.
+  - **`SEC-3` Mandatory Template Escaping:** All dynamic fields interpolated into SVG/HTML in `render.py` and `build.py` must pass through `html.escape(..., quote=True)`, and prototype page templates must escape dynamic values via `c.esc(...)`.
+  - **`SEC-4` Dangerous Protocol & Script Blocking:** `saan-prototype` (and `saan-mermaid` `click` links) forbid `javascript:`/`vbscript:`/`data:text/html` protocols, inline raw-string event handlers (`on*=`, `eval`, `new Function`), and unwhitelisted external scripts.
+- **Product Semantic Layer (structure/keyword scripts + Agent review):**
+  - **`SEM-1` Exception & Empty-State Coverage (`error`):** PRDs and prototypes involving lists, forms, or async calls must explicitly cover key scenarios among empty state, load/processing failure, unauthorized access, and exception rollback—never Happy Path alone.
+  - **`SEM-2` Quantified Acceptance Metrics (`error`):** Core requirements must attach at least one measurable metric (latency, accuracy, error rate, manual intervention rate, etc.); vague claims (`提升体验 / 更流畅 / 优化效率`) without numbers (or explicit `Q-xx` deferrals when baselines are absent) fail lint.
+  - **`SEM-4` AI & Deterministic Boundary (`warn`):** Documents involving AI/automation must answer three questions: which steps use hard rules, which use the model, and who/what takes over on uncertainty or failure.
+  - **`SEM-5` Open-Question Ledger (`warn`):** Any `待确认 / TBD / 暂定` in body text must attach an owner or decision gate (`Q-xx`), otherwise it warns that the artifact cannot enter formal review.

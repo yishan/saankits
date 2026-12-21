@@ -28,7 +28,10 @@ except ImportError:  # .json specs, --guide and plain --init work without PyYAML
 
 NEED_YAML = "需要 PyYAML：用 uv run scripts/render.py … 运行，或先 pip install -r requirements.txt"
 
-from spec_validation import SpecError, is_hex_color, load_spec, validate_spec
+from spec_validation import (
+    PALETTE_COLORS, SpecError, is_hex_color, load_spec,
+    validate_color, validate_file_slug, validate_slug, validate_spec,
+)
 from i18n import tr, join_labels
 
 # ---------------------------------------------------------------- tokens
@@ -95,24 +98,42 @@ def on(bg, ink=NEUTRAL["ink"]):
     return "#FFFFFF" if contrast(bg, "#FFFFFF") >= contrast(bg, ink) else ink
 
 
+def resolve_color(value, t=None, path="color", allow_none=True, allow_theme=True):
+    validate_color(value, path, allow_none_keyword=allow_none, allow_theme_keys=allow_theme)
+    if value == "none":
+        return "none"
+    if value.startswith("#"):
+        if len(value) == 4:
+            return "#" + "".join(c * 2 for c in value[1:])
+        return value
+    if t is not None:
+        alias = {"neutral": "zone", "core": "zone_core", "warm": "zone_warm"}.get(value, value)
+        if alias in t:
+            return t[alias]
+    if value in PALETTE_COLORS:
+        return PALETTE_COLORS[value]
+    raise SpecError(f"[SEC-1] {path}: 未知色板 key '{value}'", code="SEC-1")
+
+
 def apply_system_style(t, spec):
     """system_style: unified 把内部、外部系统画成同一种颜色（system_color 可指定）。"""
     style = spec.get("system_style", "split")
     if style not in ("split", "unified"):
         raise SpecError(f"system_style '{style}' 无效，可选 split | unified")
     if style == "unified":
-        c = spec.get("system_color") or t["sys_ext"]
+        raw_c = spec.get("system_color")
+        c = resolve_color(raw_c, t, "system_color", allow_none=False) if raw_c else t["sys_ext"]
         _rgb(c)
         t.update({"sys_int": c, "sys_ext": c, "sys_int_text": on(c), "sys_ext_text": on(c), "sys_unified": True})
     return t
 
 
 def make_theme(brand=None, titlebar="plain"):
-    brand = brand or DEFAULT_BRAND
+    brand = resolve_color(brand, None, "brand", allow_none=False, allow_theme=False) if brand else DEFAULT_BRAND
     try:
         _rgb(brand)
     except ValueError:
-        raise SpecError(f"brand 颜色 '{brand}' 无效，请用 #RRGGBB")
+        raise SpecError(f"[SEC-1] brand: 颜色 '{brand}' 无效，请用 #rgb/#rrggbb 或预定义色板 key", code="SEC-1")
     if titlebar not in TITLEBARS:
         raise SpecError(f"titlebar '{titlebar}' 无效，可选 {TITLEBARS}")
     t = dict(NEUTRAL)
@@ -189,9 +210,7 @@ def esc(s):
 
 
 def sanitize_slug(raw):
-    text = "" if raw is None else str(raw)
-    cleaned = re.sub(r"[^A-Za-z0-9_-]+", "-", text).strip("-")
-    return cleaned or "biz"
+    return validate_slug(raw, "slug")
 
 
 def is_wide(c):
@@ -1078,11 +1097,13 @@ class Diagram:
                 zf, zs, zc = self.zone_fill(ov), t["ai_stroke"], "#613D12"
             else:
                 zf, zs, zc = self.zone_fill(ov), None, t["ink"]
-            sa = f' stroke="{zs}" stroke-width="1"' if zs else ""
+            sa = f' stroke="{esc(zs)}" stroke-width="1"' if zs else ""
             A(f'<rect x="{x:.1f}" y="{y:.1f}" width="{r-x:.1f}" height="{bt-y:.1f}" rx="10" fill="{esc(zf)}"{sa}/>')
             al = ov.get("title_align", "left")
+            if al not in ("left", "center", "right"):
+                raise SpecError(f"overlays.title_align '{al}' 无效，可选 left | center | right")
             tx, an = {"left": (x + 12, "start"), "center": ((x + r) / 2, "middle"), "right": (r - 12, "end")}[al]
-            A(f'<text x="{tx:.1f}" y="{y+18:.1f}" text-anchor="{an}" fill="{zc}" font-size="13" font-weight="600">{esc(ov.get("label", ""))}</text>')
+            A(f'<text x="{tx:.1f}" y="{y+18:.1f}" text-anchor="{an}" fill="{esc(zc)}" font-size="13" font-weight="600">{esc(ov.get("label", ""))}</text>')
             return
         if kind == "ai":
             A(f'<rect x="{x:.1f}" y="{y:.1f}" width="{r-x:.1f}" height="{bt-y:.1f}" rx="6" fill="{t["ai_fill"]}" stroke="{t["ai_stroke"]}" stroke-width="1"/>')
@@ -1103,9 +1124,7 @@ class Diagram:
             raise SpecError(f"zone 的 tone '{tone}' 无效，可选 neutral | core | warm")
         fill = ov.get("fill")
         if fill is not None and fill != "":
-            if not is_hex_color(fill):
-                raise SpecError(f"zone 的 fill '{fill}' 无效，需要 #RRGGBB 色值")
-            return fill
+            return resolve_color(fill, t, "overlays.fill", allow_none=False)
         return {"neutral": t["zone"], "core": t["zone_core"], "warm": t["zone_warm"]}[tone]
 
     def legend_items(self):
@@ -1676,18 +1695,18 @@ def scene_svg(scene, W, H, t, title, desc, slug):
     for i in order:
         it = scene.items[i]
         if it["t"] == "rect":
-            sa = f' stroke="{it["stroke"]}" stroke-width="{it["sw"]}"' if it["stroke"] else ""
+            sa = f' stroke="{esc(it["stroke"])}" stroke-width="{esc(it["sw"])}"' if it["stroke"] else ""
             if it["dash"]:
-                sa += f' stroke-dasharray="{it["dash"]}"'
+                sa += f' stroke-dasharray="{esc(it["dash"])}"'
             sh = f' filter="url(#{s}-sh)"' if it.get("shadow") else ""
             role = ' data-ct="titlebar"' if it.get("id") == "titlebar" else ""
             if it.get("shape") == "diamond":
                 x, y, w, h = it["x"], it["y"], it["w"], it["h"]
                 A(f'<polygon points="{x + w / 2:.1f},{y:.1f} {x + w:.1f},{y + h / 2:.1f} {x + w / 2:.1f},{y + h:.1f} '
-                  f'{x:.1f},{y + h / 2:.1f}" fill="{it["fill"]}"{sa}{sh}/>')
+                  f'{x:.1f},{y + h / 2:.1f}" fill="{esc(it["fill"])}"{sa}{sh}/>')
             else:
                 A(f'<rect x="{it["x"]:.1f}" y="{it["y"]:.1f}" width="{it["w"]:.1f}" height="{it["h"]:.1f}" '
-                  f'rx="{it["rx"]}" fill="{it["fill"]}"{sa}{sh}{role}/>')
+                  f'rx="{esc(it["rx"])}" fill="{esc(it["fill"])}"{sa}{sh}{role}/>')
             if it["text"]:
                 lines = _vlines(it["text"]) if it["vtext"] else str(it["text"]).split("\n")
                 lh = it["fs"] + (6 if it["vtext"] else 4)
@@ -1704,10 +1723,10 @@ def scene_svg(scene, W, H, t, title, desc, slug):
                 tx = {"center": it["x"] + it["w"] / 2, "left": it["x"] + pad_x, "right": it["x"] + it["w"] - pad_x}[al]
                 for k, ln in enumerate(lines):
                     A(f'<text x="{tx:.1f}" y="{y0 + k * lh:.1f}" text-anchor="{anchor}" '
-                      f'fill="{it["color"] or t["ink"]}" font-size="{it["fs"]}" font-weight="{it["weight"]}">{esc(ln)}</text>')
+                      f'fill="{esc(it["color"] or t["ink"])}" font-size="{esc(it["fs"])}" font-weight="{esc(it["weight"])}">{esc(ln)}</text>')
         elif it["t"] == "text":
             if it["mask"]:
-                A(f'<rect x="{it["x"]:.1f}" y="{it["y"]:.1f}" width="{it["w"]:.1f}" height="{it["h"]:.1f}" fill="{it["mask"]}"/>')
+                A(f'<rect x="{it["x"]:.1f}" y="{it["y"]:.1f}" width="{it["w"]:.1f}" height="{it["h"]:.1f}" fill="{esc(it["mask"])}"/>')
             anchor = {"center": "middle", "left": "start", "right": "end"}[it["align"]]
             x = {"center": it["x"] + it["w"] / 2, "left": it["x"], "right": it["x"] + it["w"]}[it["align"]]
             lines = str(it["s"]).split("\n")
@@ -1715,13 +1734,13 @@ def scene_svg(scene, W, H, t, title, desc, slug):
             y0 = it["y"] + it["h"] / 2 - (len(lines) - 1) * lh / 2 + it["fs"] * 0.36
             fam = f' font-family="{MONO}"' if it["mono"] else ""
             for k, ln in enumerate(lines):
-                A(f'<text x="{x:.1f}" y="{y0 + k * lh:.1f}" text-anchor="{anchor}" fill="{it["color"] or t["ink"]}" '
-                  f'font-size="{it["fs"]}" font-weight="{it["weight"]}"{fam}>{esc(ln)}</text>')
+                A(f'<text x="{x:.1f}" y="{y0 + k * lh:.1f}" text-anchor="{anchor}" fill="{esc(it["color"] or t["ink"])}" '
+                  f'font-size="{esc(it["fs"])}" font-weight="{esc(it["weight"])}"{fam}>{esc(ln)}</text>')
         elif it["t"] == "conn":
             k = cols.index(it["color"])
-            attrs = f'fill="none" stroke="{it["color"]}" stroke-width="{it["width"]}"'
+            attrs = f'fill="none" stroke="{esc(it["color"])}" stroke-width="{esc(it["width"])}"'
             if it["dash"]:
-                attrs += f' stroke-dasharray="{it["dash"]}"'
+                attrs += f' stroke-dasharray="{esc(it["dash"])}"'
             if it["end"]:
                 attrs += f' marker-end="url(#{s}-mk{k})"'
             if it["start"]:
@@ -1733,12 +1752,12 @@ def scene_svg(scene, W, H, t, title, desc, slug):
                 (x0, y0), (x1, y1) = pts[k], pts[k + 1]
                 lw = up4(text_w(it["label"]) + 8)
                 lx, ly = ((x0 + x1) / 2 - lw / 2, y0 - LABEL_GAP - 16) if abs(y0 - y1) < 0.5 else (x0 + LABEL_GAP, (y0 + y1) / 2 - 8)
-                A(f'<rect x="{lx:.1f}" y="{ly:.1f}" width="{lw}" height="16" rx="4" fill="{t["paper"]}"/>')
-                A(f'<text x="{lx + lw / 2:.1f}" y="{ly + 12:.1f}" text-anchor="middle" fill="{it.get("label_color") or it["color"]}" '
+                A(f'<rect x="{lx:.1f}" y="{ly:.1f}" width="{lw}" height="16" rx="4" fill="{esc(t["paper"])}"/>')
+                A(f'<text x="{lx + lw / 2:.1f}" y="{ly + 12:.1f}" text-anchor="middle" fill="{esc(it.get("label_color") or it["color"])}" '
                   f'font-size="{FS}" font-weight="500">{esc(it["label"])}</text>')
         elif it["t"] == "poly":
             pts = " ".join(f"{x:.1f},{y:.1f}" for x, y in it["pts"])
-            A(f'<polygon points="{pts}" fill="{it["fill"]}"/>')
+            A(f'<polygon points="{pts}" fill="{esc(it["fill"])}"/>')
     A('</svg>')
     return "\n".join(o)
 
@@ -3753,8 +3772,8 @@ html,body{{margin:0;background:var(--bg)}}
 
 
 def build(spec_path, theme=None, brand=None, titlebar=None, orient=None):
-    return build_spec(load_spec(spec_path), theme, brand, titlebar, orient,
-                      sanitize_slug(Path(spec_path).stem))
+    slug = validate_file_slug(spec_path, "spec")
+    return build_spec(load_spec(spec_path), theme, brand, titlebar, orient, slug)
 
 
 CHROME_CANDIDATES = [
@@ -3862,6 +3881,9 @@ FIX = {
     "Q2": "把挤在一起的事项坐标微调 0.3–0.5，或缩短名称。",
     "ID3": "活动合并成 3–6 个，或分解成子图（node: A1 …）。",
     "ID5": "同类箭头合并（多份文件合成『投标文件』），或调整 controls / mechanisms 的顺序。",
+    "SEC-1": "fill / stroke / color / brand / system_color 只允许 #rgb/#rrggbb 或预定义色板 key，禁止引号、尖括号、分号与 url()。",
+    "SEC-2": "spec 文件名与输出 slug 必须匹配 ^[a-z0-9][a-z0-9-]*$，禁止 ..、斜杠、空格及 HTML 特殊字符。",
+    "SEC-3": "所有拼入 SVG/HTML 的动态字段必须经过 html.escape(..., quote=True) 转义。",
     # 业务发现类：给出的是"该问用户什么"，不是"怎么让它通过"
     "ID1": "这个活动没有制度或标准约束。问用户：实际靠什么约束？真没有就 accept，图例会写明『失控点』。不要编一个控制。",
     "ID2": "这个活动没有产出。问用户：它产出什么？产出不明的活动多半该删或合并。",
@@ -4417,6 +4439,37 @@ def _m_setup():
     M("ID2", "活动没有输出", "proc-idef0", lambda s: (s.update(outputs=[o for o in s.get("outputs", []) if o["from"] != s["activities"][-1]["id"]]), s.update(flows=[f for f in s.get("flows", []) if f["from"] != s["activities"][-1]["id"]])))
     M("ID3", "活动少于 3 个", "proc-idef0", lambda s: _idef0_trim(s))
     M("ID5", "同一侧箭头太多", "proc-idef0", lambda s: s["inputs"].extend({"to": "plan", "label": f"输入{k}"} for k in range(6)))
+    # security & input layer
+    M("SEC-1", "颜色含引号/尖括号/url() 注入", "1-arch", lambda s: s.setdefault("overlays", []).append({"kind": "zone", "label": "Z", "fill": '#fff" onload="alert(1);url(#x)', "targets": [s["nodes"][0]["label"]]}))
+    MUTATIONS.append(("SEC-2", "输出 slug 含路径穿越或 HTML 特殊字符", lambda: (_load_example("1-arch"), "../bad <slug>")))
+
+
+def _check_sec3_escaping():
+    """Verify every dynamic string field in stages and scene layouts is escaped with quote=True."""
+    import xml.etree.ElementTree as _ET
+    canary = '<script>alert("x")</script>\'&'
+    sp1 = {
+        "title": canary, "desc": canary,
+        "columns": [{"id": "c1", "label": canary}, {"id": "c2", "label": "Stage 2"}],
+        "nodes": [
+            {"id": "n1", "label": canary, "sub": 'API"&\'<>', "col": "c1", "row": 0.5, "control": 'K1"&<>'},
+            {"id": "n2", "label": "Target", "col": "c2", "row": 0.5},
+        ],
+        "edges": [{"from": "n1", "to": "n2", "kind": "flow", "label": canary}],
+    }
+    _, svg1, w1, _ = build_spec(sp1, slug="sec3-stages")
+    page1 = render_html(svg1, w1, canary, 'zh-CN" onload="x')
+    _ET.fromstring(svg1)
+    sp2 = _load_example("platform-timeline")
+    sp2["title"] = canary
+    sp2["desc"] = canary
+    sp2["milestones"][0]["label"] = canary
+    _, svg2, *_ = build_spec(sp2, slug="sec3-scene")
+    _ET.fromstring(svg2)
+    for out in (svg1, page1, svg2):
+        if "<script>" in out or 'onload="x"' in out:
+            return False
+    return True
 
 
 def _idef0_trim(s):
@@ -4432,7 +4485,7 @@ def _idef0_trim(s):
 ALL_CODES = {"A1", "AU1", "AU2", "B1", "C1", "D1", "D2", "DF1", "DF2", "DF3", "E3", "F1", "F2", "FB1",
              "G1", "G2", "G3", "G4", "G5", "G6", "G7", "ID1", "ID2", "ID3", "ID5", "K1", "L1", "L2", "L3", "O1", "O2", "O3", "O4",
              "Q1", "Q2", "Q3", "R1", "R3", "R5", "R6", "S1", "T1", "TL1", "TL2", "TL3", "V1", "W1",
-             "P1", "P2", "P3", "P4", "P5", "CT1", "CT2"}
+             "P1", "P2", "P3", "P4", "P5", "CT1", "CT2", "SEC-1", "SEC-2", "SEC-3"}
 
 
 def selftest():
@@ -4447,7 +4500,7 @@ def selftest():
             d, *_ = build_spec(_load_example(name))
             layout, finds, acc, ok = collect(d)
         except SpecError as ex:
-            layout, finds = [("SPEC", str(ex))], []
+            layout, finds = [(ex.code or "SPEC", str(ex))], []
         st = "PASS" if not layout and not finds else "FAIL"
         bad += st == "FAIL"
         print(f"  {st}  {name}" + ("" if st == "PASS" else f"：{[c for c, *_ in layout + finds]}"))
@@ -4455,15 +4508,26 @@ def selftest():
     covered = set()
     for code, what, mk in MUTATIONS:
         try:
-            d, *_ = build_spec(mk())
+            built = mk()
+            if isinstance(built, tuple) and len(built) == 2:
+                d, *_ = build_spec(built[0], slug=built[1])
+            else:
+                d, *_ = build_spec(built)
             layout, finds, acc, ok = collect(d)
             got = {c for c, *_ in layout} | {c for c, *_ in finds}
-        except SpecError:
-            got = {"SPEC"}
+        except SpecError as ex:
+            got = {ex.code or "SPEC"}
         hit = code in got
         covered |= {code} if hit else set()
         bad += not hit
         print(f"  {'DETECTED' if hit else 'MISSED  '}  {code:<4} {what}" + ("" if hit else f"（实际报出：{sorted(got) or '无'}）"))
+    sec3_ok = _check_sec3_escaping()
+    if sec3_ok:
+        covered.add("SEC-3")
+        print("  VERIFIED  SEC-3 动态字段全部经过 html.escape(..., quote=True)")
+    else:
+        bad += 1
+        print("  MISSED    SEC-3 动态字段存在未转义拼接")
     allc = ALL_CODES
     left = sorted(allc - covered)
     bad += len(left)
@@ -4522,9 +4586,10 @@ def main():
     if not a.spec:
         ap.error("需要 spec 文件；或用 --init / --guide / --selftest")
 
-    slug = sanitize_slug(Path(a.spec).stem)
     outdir = Path(a.outdir) if a.outdir else Path(a.spec).parent
-    result_path = Path(a.result_json) if a.result_json else (None if a.lint else outdir / f"{slug}.result.json")
+    raw_stem = Path(a.spec).stem
+    fallback_slug = raw_stem if _re.fullmatch(r"^[a-z0-9][a-z0-9-]*$", raw_stem) else "invalid-spec"
+    result_path = None
     result = {"schema_version": 1, "status": "pending", "validation": "not_run", "artifacts": {}, "errors": []}
 
     def finish(code, status):
@@ -4540,12 +4605,25 @@ def main():
         return code
 
     try:
+        if a.outdir and ".." in Path(a.outdir).parts:
+            raise SpecError(f"[SEC-2] outdir: 路径 '{a.outdir}' 禁止包含 '..'", code="SEC-2")
+        if a.result_json:
+            validate_file_slug(a.result_json, "result_json")
+            result_path = Path(a.result_json)
+        slug = validate_file_slug(a.spec, "spec")
+        if not result_path and not a.lint:
+            result_path = outdir / f"{slug}.result.json"
+        for opt_name, opt_val in (("out", a.out), ("svg", a.svg), ("png", a.png), ("wb", a.wb)):
+            if opt_val:
+                validate_file_slug(opt_val, opt_name)
         spec = load_spec(a.spec)
         if a.language:
             spec["language"] = a.language
         d, svg, W, H = build_spec(spec, a.theme, a.brand, a.titlebar, a.orient, slug)
         layout, finds, accepted, ok = collect(d)
     except SpecError as ex:
+        if not result_path and not a.lint and not a.result_json and fallback_slug != "invalid-spec":
+            result_path = outdir / f"{fallback_slug}.result.json"
         print(f"SPEC 错误: {ex}")
         result["errors"].append(str(ex))
         return finish(3, "invalid_spec")

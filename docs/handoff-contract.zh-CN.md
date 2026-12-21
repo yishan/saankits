@@ -251,6 +251,21 @@
 
 > **关键约定**：当 `saan-diagram` 或 `saan-prototype` 的校验脚本返回退出码 `2`（业务发现 / unconfirmed findings）时，工作台应将其展示为**待 PM 裁决的业务提醒**（可一键转为新 `Q-xx`），**严禁**要求 Agent 为了让检查通过而擅自篡改上游 PRD 或已确认文案。
 
+### 统一安全与语义 Lint 规则
+
+全套 Saan Kits 共享两层质量门禁：
+
+- **安全与输入层（全部为 `error`，命中即阻断）**：
+  - **`SEC-1` 颜色与样式白名单**：`saan-diagram` 的 `fill`、`stroke`、`color`（及 `brand`/`system_color`）只允许 `#rgb`/`#rrggbb` 或预定义色板 key，`saan-mermaid` 与 `saan-prototype` 主题色只允许 `#rgb`/`#rrggbb`，禁止引号、尖括号、分号、`url(` 与内联 `style`。
+  - **`SEC-2` 文件名与 slug 校验**：所有 spec 文件名和输出 slug 强制匹配 `^[a-z0-9][a-z0-9-]*$`，禁止 `..`、斜杠、空格及 HTML 特殊字符，防止路径穿越和属性逃逸。
+  - **`SEC-3` 模板插值强制转义**：`render.py` 和 `build.py` 中拼入 SVG/HTML 的所有动态字段必须经过 `html.escape(..., quote=True)`，原型模板动态内容须经 `c.esc(...)` 转义。
+  - **`SEC-4` 原型危险协议拦截**：`saan-prototype`（及 `saan-mermaid` `click` 指令）禁止 `javascript:` / `vbscript:` / `data:text/html` 协议、透传原始字符串的内联事件（`on*=`、`eval`、`new Function`）与未加白名单的外部脚本。
+- **产品语义层（结构/关键词脚本 + Agent 审查）**：
+  - **`SEM-1` 异常与空状态覆盖（`error`）**：凡涉及列表、表单、异步调用的 PRD 或原型，必须显式定义“空状态、加载失败、无权限、异常回退”中的关键场景，禁止只交顺畅流程（Happy Path）。
+  - **`SEM-2` 量化验收指标（`error`）**：每个核心需求必须挂至少一个可测指标（耗时、准确率、报错率、人工介入率等），命中“提升体验 / 更流畅 / 优化效率”且无数字（或未显式挂入 `Q-xx`）时直接报警。
+  - **`SEM-4` AI 与确定性边界（`warn`）**：涉及 AI/自动化的文档必须回答三件事：哪些步走硬规则、哪些步交模型、模型不确定或失败时谁来接管兜底。
+  - **`SEM-5` 开放问题挂账（`warn`）**：正文出现“待确认 / TBD / 暂定”时，必须附带责任人或决策节点，否则提醒不允许进入正式评审。
+
 ---
 
 ## 7. 对外交付包规范

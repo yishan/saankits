@@ -311,16 +311,29 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(out_html.count("<script"), 5)
         self.assertEqual(len(re.findall(r"</script>", out_html, re.IGNORECASE)), 5)
 
-    def test_page_header_comment_is_script_safe(self):
+    def test_page_header_comment_rejects_bad_slug_and_script_safe_escapes(self):
+        self.assertEqual(mod("build").script_safe("pages/a</SCRIPT>b.js"), "pages/a<\\/script>b.js")
         with tempfile.TemporaryDirectory() as td:
             bad_rel = "pages/a</SCRIPT>b.js"
             src = self._copy_example(td, lambda m: m.update(pages=[bad_rel]))
             (src / bad_rel).parent.mkdir(parents=True, exist_ok=True)
             (src / bad_rel).write_text((src / "pages" / "devices.js").read_text(encoding="utf-8"), encoding="utf-8")
-            out_html = mod("build").build(src / "manifest.json", self.out).read_text(encoding="utf-8")
-        self.assertNotIn("</SCRIPT>", out_html)
-        self.assertIn("/* pages/a<\\/script>b.js */", out_html)
-        self.assertEqual(len(re.findall(r"</script>", out_html, re.IGNORECASE)), 5)
+            with self.assertRaisesRegex(mod("build").BuildError, r"SEC-2"):
+                mod("build").build(src / "manifest.json", self.out)
+
+    def test_sec4_blocks_dangerous_protocols_and_inline_events_in_build(self):
+        payloads = [
+            '\nvar u = "<a href=\\"javascript:alert(1)\\">x</a>";\n',
+            '\nvar b = "<button onclick=\\"alert(1)\\">x</button>";\n',
+            '\nvar s = "<script src=\\"https://evil.example/x.js\\"></script>";\n',
+        ]
+        for snippet in payloads:
+            with tempfile.TemporaryDirectory() as td, self.subTest(snippet=snippet):
+                src = self._copy_example(td)
+                p = src / "pages" / "devices.js"
+                p.write_text(p.read_text(encoding="utf-8") + snippet, encoding="utf-8")
+                with self.assertRaisesRegex(mod("build").BuildError, r"SEC-4"):
+                    mod("build").build(src / "manifest.json", self.out)
 
 
 class CheckTests(unittest.TestCase):

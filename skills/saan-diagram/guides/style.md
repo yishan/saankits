@@ -14,7 +14,7 @@
 中文不用等宽字体、不全大写、不加字距。等宽字体只给技术值用。
 
 ## VI 配色
-spec 里只写一个主色，其余颜色都从它推导，**不在 spec 里写其他颜色**：
+spec 里只写一个主色，其余颜色都从它推导，**不在 spec 里写任意未受控颜色**（`SEC-1`：`fill`、`stroke`、`color`、`brand`、`system_color` 仅允许 `#rgb` / `#rrggbb` 或预定义色板 key，禁止引号、尖括号、分号、`url(` 与内联 `style`）：
 
 ```yaml
 brand: "#0F7B6C"      # VI 主色；不写 = 飞书蓝 #3370FF

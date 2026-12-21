@@ -154,6 +154,10 @@ python3 -m unittest discover -s tests/saan-prototype -v
 
 ## 更新记录
 
+### v0.5.0
+
+在 `build.py`、`check.py`、`design.py` 与 `runtime.js` 中新增安全层阻断规则（`SEC-1`–`SEC-4`）与产品语义层规则（`SEM-1`、`SEM-2`、`SEM-4`、`SEM-5`）。
+
 ### v0.4.0
 
 保留已决问题的来源记录，不再要求显示待定标注。按完整编号核对问题，检查被标为建议的已确认原文。未决边界保留待定提示，不更改业务记录。 [交接协议](../handoff-contract.zh-CN.md)

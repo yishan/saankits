@@ -120,6 +120,10 @@ python -m unittest discover -s tests/saan-mermaid -v
 
 ## Changes
 
+### v1.3.0
+
+Add blocking security checks (`SEC-1` color/style allowlist, `SEC-2` filename/slug validation, `SEC-4` dangerous `click` protocol/inline-event blocking) and semantic review guidance (`SEM-1`, `SEM-4`, `SEM-5`).
+
 ### v1.2.3
 
 Trace controls and omitted paths in review notes without changing matched labels. Inspect issue levels to distinguish errors from business findings. [Handoff contract](../handoff-contract.md)

@@ -13,6 +13,9 @@ RULES = {
     "ID2": ("error", "核对验收表关联列的编号，或用 --upstream 提供被引用的基线。"),
     "AC1": ("error", "从已确认规则补上可观察结果。未决条件移到问题表。"),
     "Q1": ("error", "按原编号恢复交接记录，已决事项保留决策和状态。"),
+    "SEC-2": ("error", "将规格文件名与输出 slug 改为匹配 ^[a-z0-9][a-z0-9-]*$，移除 ..、斜杠、空格及 HTML 特殊字符。"),
+    "SEM-1": ("error", "补充空状态、加载或处理失败、无权限拦截、异常回退中的关键非顺畅场景，禁止只交 Happy Path。"),
+    "SEM-2": ("error", "将模糊定性表述替换为可测指标（耗时、准确率、报错率、人工介入率等），无基线时显式挂入 Q-xx 待确认。"),
     "REF1": ("finding", "核对本地定义和外部基线，勿按引用自行补写规则。"),
     "Q2": ("finding", "对照旧决策，确认是否授权重开，或补全状态。"),
     "Q3": ("finding", "请决策人核对暂定解释，未明确前保留备选解释和待定边界。"),
@@ -22,7 +25,55 @@ RULES = {
     "AC3": ("advice", "检查已有场景是否间接覆盖，必要时补充关联编号。"),
     "AC4": ("advice", "补充可追溯的规则引用，或说明外部依据。"),
     "DOC1": ("advice", "核对文档范围和编号形式，未识别的部分须人工检查。"),
+    "SEM-4": ("advice", "明确回答三件事：哪些步走硬规则、哪些步交模型、模型不确定或失败时谁接管兜底。"),
+    "SEM-5": ("advice", "为待确认 / TBD / 暂定事项补齐责任人或决策节点（如 Q-xx），否则不允许进入正式评审。"),
 }
+SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+SURFACE_RE = re.compile(
+    r"列表|表格|表单|输入框|异步|接口(?:调用|请求|返回)|远程加载|回调|\b(?:list|table|form|async|api\s+call|webhook)\b",
+    re.I,
+)
+SEM1_EMPTY_RE = re.compile(
+    r"空状态|空数据|无数据|暂无|未选中|为空|缺少|无预约|\bempty\b|\bno\s+(?:data|records|items|selection)\b",
+    re.I,
+)
+SEM1_FAIL_RE = re.compile(
+    r"加载失败|请求失败|提交失败|处理失败|系统错误|超时|不可用|拒绝|校验不通过|不通过|失败|\b(?:error|fail|failed|failure|reject|rejected|timeout|unavailable)\b",
+    re.I,
+)
+SEM1_PERM_RE = re.compile(
+    r"无权|权限|非本人|其他用户|他人|非所管|无关员工|禁止操作|禁用|不可操作|\b(?:permission|unauthorized|forbidden|disabled)\b",
+    re.I,
+)
+SEM1_FALLBACK_RE = re.compile(
+    r"回退|回滚|保持原状|保持不变|保持原样|原预约不变|原记录不变|设备不变|投影仪不变|不修改|不变|重试|\b(?:rollback|fallback|preserve|unchanged|retry)\b",
+    re.I,
+)
+VAGUE_CLAIM_RE = re.compile(
+    r"提升(?:用户)?体验|优化(?:用户)?体验|改善(?:用户)?体验|更好的(?:用户)?体验|更(?:加)?流畅|丝滑|优化效率|提升效率|提高效率|更高效|大幅提升|显著提升"
+    r"|\b(?:improve|optimize|better)\s+(?:user\s+)?(?:experience|efficiency)\b|\bmore\s+seamless\b",
+    re.I,
+)
+METRIC_OR_DEFER_RE = re.compile(r"\d|待确认|\bO?Q-\d+\b|缺少基线|未设指标|不设指标|不设定", re.I)
+OBJECTIVE_HEADING_RE = re.compile(r"^#{1,4}\s*(?:\d+(?:\.\d+)*\s*)?(?:项目目标|核心目标|业务目标|成功指标|objectives?|goals?|success\s+metrics?)\s*$", re.I)
+AI_TRIGGER_RE = re.compile(
+    r"\bAI\b|\bLLM\b|大模型|模型(?:推理|输出|生成|判断|识别|预测|调用|兜底)|智能(?:体|推荐|识别|审核|分类|提取|生成|助手|问答)|置信度|自动化决策",
+)
+AI_HARD_RULE_RE = re.compile(r"硬规则|确定性|规则引擎|校验规则|前置校验|后置校验|白名单|黑名单|阈值|deterministic|hard\s+rule", re.I)
+AI_MODEL_STEP_RE = re.compile(
+    r"模型(?:负责|处理|生成|识别|判断|推理|提取)|交(?:由)?模型|(?:AI|LLM)\s*(?:负责|处理|生成|识别)|model\s+(?:handles|generates|classifies|predicts|extracts)",
+    re.I,
+)
+AI_FALLBACK_RE = re.compile(
+    r"兜底|接管|人工(?:复核|介入|审核|确认|接管|处理)|降级|回退|置信度低于|不确定时|模型失败|超时回退|fallback|human(?:-in-the-loop|\s+review|\s+takeover)",
+    re.I,
+)
+STRICT_OPEN_RE = re.compile(r"\bTBD\b|暂定", re.I)
+OWNER_GATE_RE = re.compile(
+    r"\bO?Q-\d+\b|\bFR-[A-Z]?\d+\b|负责人|责任人|owner|@[A-Za-z0-9_\u4e00-\u9fff]+|由.{1,12}(?:确认|拍板|决定|负责)|评审(?:会|前)|立项前|发版前|上线前|排期前|\d{4}-\d{2}",
+    re.I,
+)
+DRAFT_DOC_RE = re.compile(r"草稿|虚构|\bdraft\b", re.I)
 TOKEN = r"[A-Z][A-Z0-9]*-[A-Z]?[0-9]+"
 ID = re.compile(r"(?<![A-Za-z0-9_-])(" + TOKEN + r")(?![A-Za-z0-9_-])")
 STANDARD = re.compile(r"(?:FR-[A-Z]?|AC-|O?Q-|S-)[0-9]+$")
@@ -168,7 +219,23 @@ class Document:
         return entries
 
 
-def lint(text, upstream=None, confirmed=None, *, review_index=False):
+def validate_file_slug(file_path):
+    raw = str(file_path)
+    p = Path(raw)
+    if ".." in p.parts:
+        return f"路径 '{raw}' 禁止包含 '..'"
+    name = p.name
+    if not name or re.search(r"""[\s<>"'&;/\\]""", name):
+        return f"文件名 '{name}' 禁止包含斜杠、空格及 HTML 特殊字符"
+    stem = re.sub(r"(?:\.(?:zh-CN|en))?\.(?:md|markdown|json)$", "", name, flags=re.I)
+    if stem == name:
+        stem = p.stem
+    if not SLUG_RE.fullmatch(stem):
+        return f"文件名与 slug '{stem}' 必须匹配 ^[a-z0-9][a-z0-9-]*$"
+    return None
+
+
+def lint(text, upstream=None, confirmed=None, *, review_index=False, filename=None):
     doc = Document(text)
     rules, cases, questions = (doc.groups[k] for k in ("rules", "acceptance", "questions"))
     known = doc.keys()
@@ -257,6 +324,70 @@ def lint(text, upstream=None, confirmed=None, *, review_index=False):
             n = next(n for n in hits if proposed.search(doc.lines[n]))
             add("TXT1", n, literal, "确认文案旁出现建议标记。")
 
+    if filename is not None:
+        slug_err = validate_file_slug(filename)
+        if slug_err:
+            add("SEC-2", 1, str(filename), slug_err)
+
+    full_body = "\n".join(doc.lines.values())
+    surface_match = next(((n, line) for n, line in doc.lines.items() if SURFACE_RE.search(line)), None)
+    if surface_match:
+        has_empty = bool(SEM1_EMPTY_RE.search(full_body))
+        has_fail = bool(SEM1_FAIL_RE.search(full_body))
+        has_perm = bool(SEM1_PERM_RE.search(full_body))
+        has_fb = bool(SEM1_FALLBACK_RE.search(full_body))
+        if not has_fail or sum((has_empty, has_fail, has_perm, has_fb)) < 2:
+            add("SEM-1", surface_match[0], "异常与空状态", "涉及列表、表单或异步调用的规格未显式覆盖空状态、加载或处理失败、无权限、异常回退中的关键场景。")
+
+    in_objectives = False
+    obj_lines = []
+    for n, line in doc.lines.items():
+        stripped = line.strip()
+        if OBJECTIVE_HEADING_RE.match(stripped):
+            in_objectives = True
+            continue
+        elif stripped.startswith("#"):
+            in_objectives = False
+        if VAGUE_CLAIM_RE.search(stripped) and not METRIC_OR_DEFER_RE.search(stripped):
+            add("SEM-2", n, "量化指标", "命中“提升体验 / 更流畅 / 优化效率”等模糊表述且无量化指标或待确认挂账。")
+        elif in_objectives and not re.fullmatch(r"[|\s:-]+", stripped):
+            vals = cells(stripped)
+            if vals and any(re.search(r"目标|指标|objective|goal|metric", v, re.I) for v in vals) and len(obj_lines) == 0:
+                continue
+            obj_lines.append((n, stripped))
+    if obj_lines and not any(METRIC_OR_DEFER_RE.search(t) or ID.search(t) for _, t in obj_lines):
+        add("SEM-2", obj_lines[0][0], "核心目标", "核心目标缺少可测验收指标（耗时、准确率、报错率、人工介入率等）及关联规则/待确认编号。")
+
+    if AI_TRIGGER_RE.search(full_body):
+        ai_line = next((n for n, l in doc.lines.items() if AI_TRIGGER_RE.search(l)), 1)
+        missing_ai = []
+        if not AI_HARD_RULE_RE.search(full_body):
+            missing_ai.append("哪些步走硬规则")
+        if not AI_MODEL_STEP_RE.search(full_body):
+            missing_ai.append("哪些步交模型")
+        if not AI_FALLBACK_RE.search(full_body):
+            missing_ai.append("模型不确定或失败时谁接管兜底")
+        if missing_ai:
+            add("SEM-4", ai_line, "AI边界", f"涉及 AI/自动化的文档缺少确定性边界说明：{'、'.join(missing_ai)}。")
+
+    is_draft = bool(DRAFT_DOC_RE.search(text))
+    q_lines = {row.number for row in questions.values()}
+    for n, line in doc.lines.items():
+        stripped = line.strip()
+        if stripped.startswith("#") or n in q_lines:
+            continue
+        vals = cells(stripped)
+        if vals and all(re.fullmatch(r":?-+:?", v) for v in vals):
+            continue
+        if vals and any(re.search(r"待确认问题|状态|status", v, re.I) for v in vals):
+            continue
+        if STRICT_OPEN_RE.search(stripped) and not OWNER_GATE_RE.search(stripped):
+            add("SEM-5", n, "开放问题挂账", "正文出现“TBD / 暂定”但未附带责任人或决策节点，不允许进入正式评审。")
+        elif "待确认" in stripped and not OWNER_GATE_RE.search(stripped):
+            in_rule_or_ac = any(r.number == n for r in rules.values()) or any(c.number == n for c in cases.values())
+            if not questions or not is_draft or in_rule_or_ac:
+                add("SEM-5", n, "开放问题挂账", "正文出现“待确认”但未附带责任人或决策节点，不允许进入正式评审。")
+
     issues.sort(key=lambda i: (list(LEVELS).index(i["level"]), i["line"] or 0, i["code"]))
     counts = {level: sum(i["level"] == level for i in issues) for level in LEVELS}
     report = dict(exit_code=1 if counts["error"] else 2 if counts["finding"] else 0,
@@ -286,6 +417,11 @@ def selftest():
         "AC3": (text.replace(last, ""), {}),
         "AC4": (text.replace("AC-05 | FR-006", "AC-05 | —"), {}),
         "DOC1": ("# Draft", {}),
+        "SEC-2": (text, {"filename": "../Bad Name <spec>.md"}),
+        "SEM-1": ("# 草稿\n| 编号 | 条件 | 结果 |\n|---|---|---|\n| FR-01 | 查看采购申请列表 | 展示列表 |\n| AC-01 | FR-01 | 打开列表 | 展示记录 |\n", {}),
+        "SEM-2": (text + "\n本次优化旨在提升体验，让批量归档更流畅并优化效率。\n", {}),
+        "SEM-4": (text + "\n系统引入 AI 大模型智能识别采购风险。\n", {}),
+        "SEM-5": (text + "\n归档导出文件格式 TBD。\n", {}),
     }
     failures = []
     if lint(text)["issues"]:
@@ -333,6 +469,10 @@ def main(argv=None):
             return selftest()
         if not args.prd:
             raise ValueError("请提供 PRD 文件或使用 --selftest")
+        for p_check in [args.prd, *args.upstream, *([args.confirmed] if args.confirmed else [])]:
+            slug_err = validate_file_slug(p_check)
+            if slug_err:
+                raise ValueError(f"[SEC-2] {slug_err}")
         upstream = {str(path): read(path) for path in args.upstream}
         confirmed = []
         if args.confirmed:

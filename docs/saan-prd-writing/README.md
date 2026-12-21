@@ -6,7 +6,7 @@ Turn briefs, research notes, existing specifications, and prototypes into PRDs f
 
 `SKILL.md` is the canonical English instruction entry point. The [introduction](https://kits.yishan.app/prd-writing/) includes English and Chinese and initially follows the browser language. Top-right controls switch language and choose system, light, or dark appearance. Manual choices are remembered in the current browser. Actual interaction and deliverables follow the requested language, falling back to the request language.
 
-Skill version: **1.2.0**.
+Skill version: **1.3.0**.
 
 ## Installation
 
@@ -138,6 +138,10 @@ saan-prd-writing/
 ```
 
 ## Changes
+
+### v1.3.0
+
+Add `SEC-2` slug validation and product semantic lint rules (`SEM-1` exception/empty-state coverage, `SEM-2` quantified acceptance metrics, `SEM-4` AI/deterministic boundaries, `SEM-5` open-question attribution) to `check_prd.py`, templates, and semantic review.
 
 ### v1.2.0
 

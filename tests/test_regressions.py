@@ -1,6 +1,5 @@
 """Behavioral regression checks. Publisher subprocesses never contact Feishu."""
 import contextlib
-import copy
 import io
 import json
 import re

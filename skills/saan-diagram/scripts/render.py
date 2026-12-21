@@ -1108,14 +1108,6 @@ class Diagram:
             return fill
         return {"neutral": t["zone"], "core": t["zone_core"], "warm": t["zone_warm"]}[tone]
 
-    def _zones(self):
-        if getattr(self, "_zone_rects", None) is None:
-            self._zone_rects = [self.overlay_rect(ov)[:4] for ov in self.spec.get("overlays") or [] if ov.get("kind") == "zone"]
-        return self._zone_rects
-
-    def in_zone(self, n):
-        return any(x <= n.x and n.r <= r and y <= n.y and n.b <= b for x, y, r, b in self._zones())
-
     def legend_items(self):
         t = self.t
         used_n = {n.kind for n in self.nodes.values()}
@@ -1965,7 +1957,7 @@ class LayersDiagram:
         if vtext and len(_vlines(label)) * (FS + 6) + 12 > h:
             self._f("V1", f"竖排条目 '{label}' 放不下（高 {h:.0f}px）：精简措辞或减少条目")
 
-    def _panel(self, x, y, w, h, title=None, kind=None, core=False, pid=None, title_h=36, pal=None):
+    def _panel(self, x, y, w, h, title=None, kind=None, core=False, pid=None, pal=None):
         t = self.t
         sw = 1
         title_col = pal["title"] if pal else t["header"]
@@ -2081,7 +2073,7 @@ class LayersDiagram:
 
     def _layer(self, L, x, y, w, pal):
         """Lay one unified band wrapping its top-left layer title and all inner blocks."""
-        t, S = self.t, self.S
+        S = self.S
         blocks = L.get("blocks") or []
         if not blocks:
             raise SpecError(f"层 '{L['id']}' 没有 blocks")
@@ -2188,7 +2180,6 @@ class LayersDiagram:
             sx += sw + STAGE_GAP
 
     def _side(self, c, x, w, y0, y1):
-        t, S = self.t, self.S
         secs = c.get("sections") or []
         if not secs:
             raise SpecError(f"side 列 '{c['id']}' 没有 sections")
@@ -2248,7 +2239,7 @@ class LayersDiagram:
 
     def _rail(self, r, x, y0, y1):
         """Cross-cutting rail: one unified full-height strip with vertically centered text."""
-        t, S = self.t, self.S
+        S = self.S
         items = r if isinstance(r, list) else (r.get("items") or [p.strip() for p in str(r.get("label", "")).split("/")])
         items = [i for i in items if i]
         chunks = [_vlines(it) for it in items]
@@ -4353,10 +4344,6 @@ def _mut(name, fn):
     return run
 
 
-def _nodes(s):
-    return s["nodes"]
-
-
 def _by_label(lst, label):
     return next(x for x in lst if x.get("label") == label or x.get("id") == label)
 
@@ -4471,7 +4458,7 @@ def selftest():
             d, *_ = build_spec(mk())
             layout, finds, acc, ok = collect(d)
             got = {c for c, *_ in layout} | {c for c, *_ in finds}
-        except SpecError as ex:
+        except SpecError:
             got = {"SPEC"}
         hit = code in got
         covered |= {code} if hit else set()

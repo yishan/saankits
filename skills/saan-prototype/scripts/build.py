@@ -125,9 +125,11 @@ def build(manifest_path, out=None, theme=None):
     doc = doc.replace("/*@DATA@*/", json_safe(json.dumps(data, ensure_ascii=False)))
     doc = doc.replace("/*@RUNTIME@*/", script_safe((rt / "runtime.js").read_text(encoding="utf-8")))
     doc = doc.replace("/*@RULES@*/", script_safe(parts["rules"]))
-    doc = doc.replace("/*@PAGES@*/", "\n".join(
-        f"/* {script_safe(rel.replace('*/', '*\\/'))} */\n{script_safe(src)}" for rel, src in parts["pages"]
-    ))
+    pages = []
+    for rel, src in parts["pages"]:
+        header = script_safe(rel.replace("*/", "*\\/"))
+        pages.append(f"/* {header} */\n{script_safe(src)}")
+    doc = doc.replace("/*@PAGES@*/", "\n".join(pages))
     out = Path(out) if out else parts["root"].parent / "prototype.html"
     out.write_text(doc, encoding="utf-8")
     return out

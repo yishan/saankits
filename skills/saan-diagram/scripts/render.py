@@ -15,7 +15,7 @@ paths) on a lane/row grid. This script owns HOW it looks: geometry on a 4px
 grid, orthogonal routing, type ramp, tokens, legend - and the lint rules.
 Never hand-place pixel coordinates in a spec.
 """
-import argparse, html, json, math, sys
+import argparse, html, json, math, re, sys
 from bisect import bisect_right
 from collections import defaultdict
 from functools import lru_cache
@@ -28,7 +28,7 @@ except ImportError:  # .json specs, --guide and plain --init work without PyYAML
 
 NEED_YAML = "需要 PyYAML：用 uv run scripts/render.py … 运行，或先 pip install -r requirements.txt"
 
-from spec_validation import SpecError, load_spec, validate_spec
+from spec_validation import SpecError, is_hex_color, load_spec, validate_spec
 from i18n import tr, join_labels
 
 # ---------------------------------------------------------------- tokens
@@ -186,6 +186,12 @@ def _core_limit(spec):
 
 def esc(s):
     return html.escape(str(s), quote=True)
+
+
+def sanitize_slug(raw):
+    text = "" if raw is None else str(raw)
+    cleaned = re.sub(r"[^A-Za-z0-9_-]+", "-", text).strip("-")
+    return cleaned or "biz"
 
 
 def is_wide(c):
@@ -809,6 +815,8 @@ class Diagram:
 
     # ------------------------------------------------------------ svg
     def svg(self, slug="biz"):
+        slug = sanitize_slug(slug)
+        s = esc(slug)
         t = self.t
         routes = self.all_routes()
         legend_y, H = self.bounds()
@@ -817,13 +825,13 @@ class Diagram:
         A = o.append
         title = self.spec.get("title", tr(self.t, '业务架构'))
         A(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:.0f} {H:.0f}" width="{W:.0f}" height="{H:.0f}" '
-          f'role="img" xml:lang="{esc(t.get("language", "zh-CN"))}" aria-labelledby="{slug}-title {slug}-desc" font-family="{FONT}">')
-        A(f'<title id="{slug}-title">{esc(title)}</title><desc id="{slug}-desc">{esc(self.spec.get("desc", title))}</desc>')
+          f'role="img" xml:lang="{esc(t.get("language", "zh-CN"))}" aria-labelledby="{s}-title {s}-desc" font-family="{FONT}">')
+        A(f'<title id="{s}-title">{esc(title)}</title><desc id="{s}-desc">{esc(self.spec.get("desc", title))}</desc>')
         A('<defs>')
-        A(f'<filter id="{slug}-sh" x="-6%" y="-10%" width="112%" height="132%">'
+        A(f'<filter id="{s}-sh" x="-6%" y="-10%" width="112%" height="132%">'
           f'<feDropShadow dx="0" dy="1.5" stdDeviation="1.8" flood-color="#0F172A" flood-opacity="0.06"/></filter>')
         for k, col in (("flow", t["ink"]), ("data", t["muted"]), ("meta", t["meta"]), ("accent", t["accent"])):
-            A(f'<marker id="{slug}-m-{k}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" '
+            A(f'<marker id="{s}-m-{k}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" '
               f'orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 L2.8,5 Z" fill="{col}"/></marker>')
         A('</defs>')
         A(f'<rect width="{W}" height="{H}" fill="{t["paper"]}"/>')
@@ -873,9 +881,9 @@ class Diagram:
             if dash:
                 attrs += f' stroke-dasharray="{dash}"'
             if not e.get("no_arrow"):
-                attrs += f' marker-end="url(#{slug}-m-{mk})"'
+                attrs += f' marker-end="url(#{s}-m-{mk})"'
             if e["kind"] == "bidir":
-                attrs += f' marker-start="url(#{slug}-m-{mk})"'
+                attrs += f' marker-start="url(#{s}-m-{mk})"'
             A(f'<path d="{self._path_d(pts)}" {attrs}/>')
             if e.get("label"):
                 at = e.get("label_at", "end" if e.get("bus") else "longest")
@@ -943,7 +951,7 @@ class Diagram:
 
     def _node(self, A, n, slug="biz"):
         t = self.t
-        sh = f' filter="url(#{slug}-sh)"'
+        sh = f' filter="url(#{esc(slug)}-sh)"'
         if n.kind in ("system", "external"):
             fill, tc = self.sys_style(n)
             sc = t["sys_int_stroke"] if n.kind == "system" else t["sys_ext_stroke"]
@@ -1071,7 +1079,7 @@ class Diagram:
             else:
                 zf, zs, zc = self.zone_fill(ov), None, t["ink"]
             sa = f' stroke="{zs}" stroke-width="1"' if zs else ""
-            A(f'<rect x="{x:.1f}" y="{y:.1f}" width="{r-x:.1f}" height="{bt-y:.1f}" rx="10" fill="{zf}"{sa}/>')
+            A(f'<rect x="{x:.1f}" y="{y:.1f}" width="{r-x:.1f}" height="{bt-y:.1f}" rx="10" fill="{esc(zf)}"{sa}/>')
             al = ov.get("title_align", "left")
             tx, an = {"left": (x + 12, "start"), "center": ((x + r) / 2, "middle"), "right": (r - 12, "end")}[al]
             A(f'<text x="{tx:.1f}" y="{y+18:.1f}" text-anchor="{an}" fill="{zc}" font-size="13" font-weight="600">{esc(ov.get("label", ""))}</text>')
@@ -1093,7 +1101,12 @@ class Diagram:
         tone = ov.get("tone", "neutral")
         if tone not in ("neutral", "core", "warm"):
             raise SpecError(f"zone 的 tone '{tone}' 无效，可选 neutral | core | warm")
-        return ov.get("fill") or {"neutral": t["zone"], "core": t["zone_core"], "warm": t["zone_warm"]}[tone]
+        fill = ov.get("fill")
+        if fill is not None and fill != "":
+            if not is_hex_color(fill):
+                raise SpecError(f"zone 的 fill '{fill}' 无效，需要 #RRGGBB 色值")
+            return fill
+        return {"neutral": t["zone"], "core": t["zone_core"], "warm": t["zone_warm"]}[tone]
 
     def _zones(self):
         if getattr(self, "_zone_rects", None) is None:
@@ -1169,7 +1182,7 @@ class Diagram:
                 col = {"flow": t["ink"], "data": t["muted"], "link": t["muted"], "meta": t["meta"], "accent": t["accent"]}[c]
                 dash = {"flow": "", "data": ' stroke-dasharray="2,3"', "link": "", "meta": ' stroke-dasharray="5,4"', "accent": ""}[c]
                 mk = "data" if c == "link" else c
-                A(f'<path d="M{x},{y+10} L{x+30},{y+10}" stroke="{col}" stroke-width="1.5" fill="none"{dash} marker-end="url(#{slug}-m-{mk})"/>'); x += 40
+                A(f'<path d="M{x},{y+10} L{x+30},{y+10}" stroke="{col}" stroke-width="1.5" fill="none"{dash} marker-end="url(#{esc(slug)}-m-{mk})"/>'); x += 40
             A(f'<text x="{x}" y="{y+14}" fill="{t["ink"]}" font-size="{FS}">{esc(label)}</text>')
         ny = y + 44
         for k, line in enumerate(self.notes()):
@@ -1652,17 +1665,18 @@ def _chunks(s, k):
 
 
 def scene_svg(scene, W, H, t, title, desc, slug):
+    s = esc(sanitize_slug(slug))
     o = []
     A = o.append
     A(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:.0f} {H:.0f}" width="{W:.0f}" height="{H:.0f}" '
-      f'role="img" xml:lang="{esc(t.get("language", "zh-CN"))}" aria-labelledby="{slug}-title {slug}-desc" font-family="{FONT}">')
-    A(f'<title id="{slug}-title">{esc(title)}</title><desc id="{slug}-desc">{esc(desc)}</desc>')
+      f'role="img" xml:lang="{esc(t.get("language", "zh-CN"))}" aria-labelledby="{s}-title {s}-desc" font-family="{FONT}">')
+    A(f'<title id="{s}-title">{esc(title)}</title><desc id="{s}-desc">{esc(desc)}</desc>')
     A('<defs>')
-    A(f'<filter id="{slug}-sh" x="-6%" y="-10%" width="112%" height="132%">'
+    A(f'<filter id="{s}-sh" x="-6%" y="-10%" width="112%" height="132%">'
       f'<feDropShadow dx="0" dy="1.5" stdDeviation="1.8" flood-color="#0F172A" flood-opacity="0.06"/></filter>')
     cols = sorted({i["color"] for i in scene.items if i["t"] == "conn"})
     for k, col in enumerate(cols):
-        A(f'<marker id="{slug}-mk{k}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" '
+        A(f'<marker id="{s}-mk{k}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" '
           f'orient="auto-start-reverse"><path d="M1,1.5 L9,5 L1,8.5 L2.8,5 Z" fill="{col}"/></marker>')
     A('</defs>')
     A(f'<rect width="{W}" height="{H}" fill="{t["paper"]}"/>')
@@ -1673,7 +1687,7 @@ def scene_svg(scene, W, H, t, title, desc, slug):
             sa = f' stroke="{it["stroke"]}" stroke-width="{it["sw"]}"' if it["stroke"] else ""
             if it["dash"]:
                 sa += f' stroke-dasharray="{it["dash"]}"'
-            sh = f' filter="url(#{slug}-sh)"' if it.get("shadow") else ""
+            sh = f' filter="url(#{s}-sh)"' if it.get("shadow") else ""
             role = ' data-ct="titlebar"' if it.get("id") == "titlebar" else ""
             if it.get("shape") == "diamond":
                 x, y, w, h = it["x"], it["y"], it["w"], it["h"]
@@ -1717,9 +1731,9 @@ def scene_svg(scene, W, H, t, title, desc, slug):
             if it["dash"]:
                 attrs += f' stroke-dasharray="{it["dash"]}"'
             if it["end"]:
-                attrs += f' marker-end="url(#{slug}-mk{k})"'
+                attrs += f' marker-end="url(#{s}-mk{k})"'
             if it["start"]:
-                attrs += f' marker-start="url(#{slug}-mk{k})"'
+                attrs += f' marker-start="url(#{s}-mk{k})"'
             A(f'<path d="{_round_path(it["pts"])}" {attrs}/>')
             if it.get("label"):   # label rides on the connector: beside its longest segment, masked
                 pts = it["pts"]
@@ -3749,7 +3763,7 @@ html,body{{margin:0;background:var(--bg)}}
 
 def build(spec_path, theme=None, brand=None, titlebar=None, orient=None):
     return build_spec(load_spec(spec_path), theme, brand, titlebar, orient,
-                      Path(spec_path).stem.replace(".", "-") or "biz")
+                      sanitize_slug(Path(spec_path).stem))
 
 
 CHROME_CANDIDATES = [
@@ -3888,6 +3902,7 @@ INIT_ALIAS = {"arch": "1-arch", "flow": "2-flow", "paths": "3-paths", "swim": "4
 
 
 def build_spec(spec, theme=None, brand=None, titlebar=None, orient=None, slug="biz"):
+    slug = sanitize_slug(slug)
     validate_spec(spec)
     spec = _copy.deepcopy(spec)
     spec.pop("_special", None)
@@ -4520,7 +4535,7 @@ def main():
     if not a.spec:
         ap.error("需要 spec 文件；或用 --init / --guide / --selftest")
 
-    slug = Path(a.spec).stem.replace(".", "-") or "biz"
+    slug = sanitize_slug(Path(a.spec).stem)
     outdir = Path(a.outdir) if a.outdir else Path(a.spec).parent
     result_path = Path(a.result_json) if a.result_json else (None if a.lint else outdir / f"{slug}.result.json")
     result = {"schema_version": 1, "status": "pending", "validation": "not_run", "artifacts": {}, "errors": []}

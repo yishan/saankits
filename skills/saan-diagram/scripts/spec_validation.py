@@ -11,6 +11,13 @@ except ImportError:  # only YAML specs need PyYAML; .json specs use the standard
     yaml = None
 
 
+HEX_COLOR_RE = re.compile(r"#[0-9a-fA-F]{6}")
+
+
+def is_hex_color(value):
+    return isinstance(value, str) and bool(HEX_COLOR_RE.fullmatch(value))
+
+
 class SpecError(ValueError):
     pass
 
@@ -117,8 +124,12 @@ def validate_spec(spec):
     }.items():
         if key in spec and spec[key] not in choices:
             fail(key, "可选值：" + " / ".join(choices))
-    if "brand" in spec and (not isinstance(spec["brand"], str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", spec["brand"])):
+    if "brand" in spec and not is_hex_color(spec["brand"]):
         fail("brand", "需要 #RRGGBB 色值")
+    for i, ov in enumerate(records(spec, "overlays")):
+        fill = ov.get("fill")
+        if fill is not None and fill != "" and not is_hex_color(fill):
+            fail(f"overlays[{i}].fill", "需要 #RRGGBB 色值")
 
     # Shared scalar fields, including nested nodes, blocks and path steps.
     def walk(value, path="spec"):
